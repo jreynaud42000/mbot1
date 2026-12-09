@@ -182,12 +182,13 @@ if (boiteOutils) {
 }
 
 // ---------- Recherche de blocs (au-dessus de la premiere categorie) ----------
-// Zone de saisie placee en haut de la colonne de categories. Elle cherche dans TOUS les blocs de la boite a outils
-// d'origine (toutes categories, sous-categories comprises) et affiche les resultats dans le tiroir, comme une
-// categorie : les blocs se prennent et se deposent normalement. Le texte cherche = ce qui s'affiche sur le bloc
-// (« attendre ... secondes »), le nom de sa categorie et, en second rang, son texte d'aide.
-// Variables et Fonctions (tiroirs generes a la volee) sont interroges a chaque recherche (voir blocsDynamiques).
-const normaliser = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// Zone de saisie placee en haut de la colonne de categories, comme EasyBloc R4 WiFi (dec. 2026). Des 2 lettres, la
+// colonne de blocs montre tous les blocs dont le texte contient TOUS les mots tapes (sans accents ni majuscules), groupes
+// par categorie avec un libelle, dans l'ordre de la colonne. Cherche, pour chaque bloc : ses textes, TOUS les choix de
+// ses menus, son infobulle (sans les parentheses « (par exemple …) ») et le nom de sa categorie ; pas les textes
+// modifiables (valeur d'exemple d'un champ), ni les Variables et Fonctions (creees par l'eleve). Fin de la recherche :
+// ✕, Echap ou moins de 2 lettres ramenent a la categorie ouverte avant ; un clic sur une categorie efface la recherche.
+const normaliser = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae');
 let indexBlocs = null;                 // [{ def, texte, aide, categorie }]
 
 function parcourirBoite(contenus, chemin, sortie) {
@@ -206,14 +207,28 @@ function construireIndex() {
     const scratch = new Blockly.Workspace();
     const resultat = [];
     for (const { def, chemin } of brut) {
-        let texte = '';
+        const morceaux = [];
         try {
             const b = Blockly.serialization.blocks.append(def, scratch);
-            texte = b.toString(200, '?');
+            for (const bloc of [b].concat(b.getDescendants(false).filter(x => x !== b && !x.isShadow()))) {
+                for (const entree of bloc.inputList) {
+                    for (const champ of entree.fieldRow) {
+                        if (champ instanceof Blockly.FieldDropdown) {
+                            try { champ.getOptions(false).forEach(o => { if (typeof o[0] === 'string') morceaux.push(o[0]); }); } catch (e) { /* menu dynamique */ }
+                        } else if (champ instanceof Blockly.FieldLabel) {
+                            morceaux.push(champ.getText());
+                        }   // champs modifiables (texte, nombre) : jamais cherches
+                    }
+                }
+            }
+            let bulle = '';
+            try { bulle = b.getTooltip ? String(b.getTooltip() || '') : ''; } catch (e) { bulle = ''; }
+            morceaux.push(bulle.replace(/\(par exemple[^)]*\)/gi, ''));
             b.dispose(false);
-        } catch (erreur) { texte = def.type; }
-        const nomCategorie = chemin.map(c => c === 'Communication' ? 'Radio' : c).join(' ');
-        resultat.push({ def, texte: normaliser(texte + ' ' + def.type.replace(/_/g, ' ')), aide: normaliser(aides[def.type] || ''), categorie: normaliser(nomCategorie) });
+        } catch (erreur) { morceaux.push(def.type.replace(/_/g, ' ')); }
+        const noms = chemin.map(c => c === 'Communication' ? 'Radio' : c);
+        resultat.push({ def, texte: normaliser(morceaux.join(' ')), aide: '',
+            categorie: normaliser(noms.join(' ')), titre: noms.join(' · ') });   // titre des resultats : « Grove · LED »
     }
     scratch.dispose();
     return resultat;
@@ -253,7 +268,7 @@ function blocsDynamiques() {
                 } catch (erreur) { texte = ''; }
             }
             const synonymes = SYNONYMES_DYNAMIQUES[def.type] || (String(def.kind).toUpperCase() === 'BUTTON' ? 'nouvelle variable ajouter' : '');
-            liste.push({ def, texte: normaliser(texte + ' ' + synonymes + ' ' + String(def.type || '').replace(/_/g, ' ')), aide: '', categorie: normaliser(categorie) });
+            liste.push({ def, texte: normaliser(texte + ' ' + synonymes + ' ' + String(def.type || '').replace(/_/g, ' ')), aide: '', categorie: normaliser(categorie), titre: categorie });
         }
         scratch.dispose();
     };
@@ -262,17 +277,34 @@ function blocsDynamiques() {
     return liste;
 }
 
-function chercherBlocs(requete) {
+function chercherEntrees(requete) {
     const mots = normaliser(requete).split(/\s+/).filter(Boolean);
     if (!mots.length) return [];
     if (!indexBlocs) indexBlocs = construireIndex();
-    const premier = [], second = [];
-    for (const e of indexBlocs.concat(blocsDynamiques())) {
-        const base = e.texte + ' ' + e.categorie;
-        if (mots.every(m => base.includes(m))) premier.push(e);
-        else if (e.aide && mots.every(m => (base + ' ' + e.aide).includes(m))) second.push(e);
+    // Variables et Fonctions (creees par l'eleve) ne sont pas cherchees, comme la R4.
+    return indexBlocs.filter(e => { const base = e.texte + ' ' + e.categorie; return mots.every(m => base.includes(m)); });
+}
+function chercherBlocs(requete) { return chercherEntrees(requete).map(e => e.def); }
+
+// Contenu du tiroir de resultats, comme la version Arduino R4 : un petit titre par categorie (« Grove · LED »), ses
+// blocs, puis un espace. Les categories gardent l'ordre de la colonne ; dans chacune, les blocs trouves par leur
+// libelle passent avant ceux trouves par leur texte d'aide.
+function contenuRecherche(requete) {
+    const groupes = new Map();
+    for (const e of chercherEntrees(requete)) {
+        if (!groupes.has(e.titre)) groupes.set(e.titre, []);
+        groupes.get(e.titre).push(e);
     }
-    return premier.concat(second).slice(0, 40).map(e => e.def);
+    const rang = new Map();   // rang de chaque categorie dans la colonne (Variables et Fonctions, hors index : a la fin)
+    (indexBlocs || []).forEach((e, i) => { if (!rang.has(e.titre)) rang.set(e.titre, i); });
+    const titres = [...groupes.keys()].sort((a, b) => (rang.has(a) ? rang.get(a) : 1e6) - (rang.has(b) ? rang.get(b) : 1e6));
+    const contenu = [];
+    for (const titre of titres) {
+        contenu.push({ kind: 'label', text: titre, 'web-class': 'titre-recherche' });
+        groupes.get(titre).forEach(e => contenu.push(e.def));
+        contenu.push({ kind: 'sep', gap: 28 });
+    }
+    return contenu;
 }
 
 const zoneRecherche = document.createElement('div');
@@ -280,46 +312,61 @@ zoneRecherche.id = 'recherche-blocs';
 zoneRecherche.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">' +
     '<circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>' +
     '<input type="search" id="recherche-blocs-champ" placeholder="Rechercher un bloc…" autocomplete="off" spellcheck="false" ' +
-    'aria-label="Rechercher un bloc" title="Tapez un mot (« avancer », « LED », « distance »…) : les blocs correspondants s\'affichent">';
+    'aria-label="Rechercher un bloc" title="Tapez au moins 2 lettres (« avancer », « LED », « distance »…) : les blocs correspondants s\'affichent">' +
+    '<button type="button" id="recherche-blocs-effacer" title="Effacer la recherche" aria-label="Effacer la recherche">✕</button>';
 const champRecherche = zoneRecherche.querySelector('input');
+const boutonEffacer = zoneRecherche.querySelector('button');
 
 function installerRecherche() {
     const boite = document.querySelector('.blocklyToolboxDiv');
-    if (!boite) return;
-    if (zoneRecherche.parentElement === boite) return;
+    if (!boite || zoneRecherche.parentElement === boite) return;
     boite.insertBefore(zoneRecherche, boite.firstChild);
-    // La zone elargit la colonne apres l'injection : Blockly doit recalculer sa largeur, sinon le bord gauche des
-    // blocs (et le tiroir) passe sous la colonne de categories.
+    // La zone elargit la colonne apres l'injection : Blockly doit recalculer sa largeur.
     const toolbox = window.workspace && window.workspace.getToolbox && window.workspace.getToolbox();
     if (toolbox && toolbox.handleToolboxItemResize) toolbox.handleToolboxItemResize();
 }
 
 let minuterieRecherche = null;
+let categorieAvantRecherche = null, rechercheEnCours = false;   // categorie ouverte avant la recherche, rouverte a la fin
 function lancerRecherche() {
     const toolbox = window.workspace && window.workspace.getToolbox && window.workspace.getToolbox();
     if (!toolbox) return;
     const tiroir = toolbox.getFlyout && toolbox.getFlyout();
     if (!tiroir) return;
     const requete = champRecherche.value;
-    if (!requete.trim()) {
-        if (toolbox.clearSelection) toolbox.clearSelection();
+    zoneRecherche.classList.toggle('remplie', !!requete);   // affiche la croix d'effacement
+    if (requete.trim().length < 2) {             // comme la version Arduino R4 : la recherche commence a 2 lettres
         tiroir.autoClose = true;                 // comportement normal des categories
-        tiroir.hide();
+        if (rechercheEnCours) {                  // fin de la recherche : retour a la categorie ouverte avant
+            rechercheEnCours = false;
+            tiroir.hide();
+            // Apres les autres reactions a la touche (Echap ferme aussi la colonne de Blockly) : on rouvre ensuite.
+            const avant = categorieAvantRecherche;
+            categorieAvantRecherche = null;
+            if (avant && toolbox.setSelectedItem) setTimeout(() => { if (champRecherche.value.trim().length < 2) toolbox.setSelectedItem(avant); }, 0);
+        }
         return;
     }
-    const blocs = chercherBlocs(requete);
+    const contenu = contenuRecherche(requete);
+    if (!rechercheEnCours) {
+        rechercheEnCours = true;
+        categorieAvantRecherche = toolbox.getSelectedItem ? toolbox.getSelectedItem() : null;
+    }
     if (toolbox.clearSelection) toolbox.clearSelection();
     tiroir.autoClose = false;                    // le tiroir de resultats RESTE ouvert apres un depot (Echap ou effacer pour le fermer)
-    tiroir.show(blocs.length ? blocs : [{ kind: 'label', text: 'Aucun bloc ne correspond à « ' + requete.trim() + ' »' }]);
+    tiroir.show(contenu.length ? contenu : [{ kind: 'label', text: 'Aucun bloc ne correspond à « ' + requete.trim() + ' »' }]);
 }
+function effacerRecherche() { champRecherche.value = ''; lancerRecherche(); }
 champRecherche.addEventListener('input', () => { clearTimeout(minuterieRecherche); minuterieRecherche = setTimeout(lancerRecherche, 150); });
 champRecherche.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { champRecherche.value = ''; lancerRecherche(); e.stopPropagation(); }
+    if (e.key === 'Escape') { effacerRecherche(); e.stopPropagation(); }
 });
+boutonEffacer.addEventListener('click', () => { effacerRecherche(); champRecherche.focus(); });
 // Choisir une categorie vide la recherche (le tiroir montre alors cette categorie).
 document.addEventListener('click', e => {
     if (e.target.closest && e.target.closest('.blocklyToolboxCategory')) {
-        if (champRecherche.value) champRecherche.value = '';
+        if (champRecherche.value) { champRecherche.value = ''; zoneRecherche.classList.remove('remplie'); }
+        rechercheEnCours = false; categorieAvantRecherche = null;
         const toolbox = window.workspace && window.workspace.getToolbox && window.workspace.getToolbox();
         const tiroir = toolbox && toolbox.getFlyout && toolbox.getFlyout();
         if (tiroir) tiroir.autoClose = true;     // une categorie se referme apres un depot, comme avant
@@ -332,6 +379,8 @@ installerRecherche();
     // La boite a outils est reconstruite (panneau administrateur) : la zone de recherche doit rester en tete.
     if (boite) new MutationObserver(installerRecherche).observe(boite, { childList: true });
 }
+window.bandeauTest = Object.assign(window.bandeauTest || {}, { chercherBlocs, blocsDynamiques, construireIndex: () => (indexBlocs = construireIndex()) });
+
 
 // ---------- Bouton « Accueil » : retour a la page d'accueil du lanceur (blockly_ts_lanceur) ----------
 // L'editeur ouvert depuis la page d'accueil recoit l'adresse de retour :

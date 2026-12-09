@@ -76,8 +76,9 @@
                 titre('Attendre', true),
                 bloc('mb_attendre', { S: nb(1) }), bloc('mb_attendre_jusqua'),
                 titre('Répéter'),
-                bloc('mb_toujours'), bloc('controls_repeat_ext', { TIMES: nb(4) }), bloc('controls_whileUntil'),
-                bloc('controls_for', { FROM: nb(1), TO: nb(10), BY: nb(1) }), bloc('controls_flow_statements'),
+                bloc('mb_toujours'), bloc('controls_repeat_ext'), bloc('controls_whileUntil'),   // vides, comme EasyBloc R4 WiFi
+                bloc('controls_for'),
+                titre('Sortir de la boucle'), bloc('controls_flow_statements'),
                 titre('Conditions'),
                 bloc('controls_if'), bloc('controls_if', null, { extraState: { hasElse: true } }),
             ] },
@@ -214,9 +215,131 @@
         move: { scrollbars: true, drag: true, wheel: false },
         grid: { spacing: 20, length: 3, colour: '#e8e8e8', snap: true },
         trashcan: true,
+        collapse: false,   // « Réduire le bloc » retiré du clic droit, comme EasyBloc R4 WiFi
         maxInstances: { mb_demarrage: 1 },
     });
     window.workspace = ws;
+
+    // ---------- Harmonisation avec EasyBloc R4 WiFi (dec. 2026), charte de l'editeur mBot conservee ----------
+    // Bouton « Recentrer » (cible sous les boutons de zoom) : le zoom s'ajuste pour que tout le programme remplisse la
+    // partie visible (30 px de marge, echelle bornee par le zoom), puis le centre, a droite de la colonne de blocs ouverte.
+    ws.scrollCenter = function () {
+        if (!this.getTopBlocks(false).length) return;
+        const boite = this.getBlocksBoundingBox();
+        const vue = this.getMetricsManager().getViewMetrics();
+        const volet = this.getFlyout();
+        let largeurVolet = (volet && volet.isVisible()) ? volet.getWidth() : 0;
+        if (largeurVolet > vue.width * 0.6) largeurVolet = 0;
+        const MARGE = 30;
+        const largeur = Math.max(1, boite.right - boite.left), hauteur = Math.max(1, boite.bottom - boite.top);
+        const z = this.options.zoomOptions || {};
+        let echelle = Math.min((vue.width - largeurVolet - 2 * MARGE) / largeur, (vue.height - 2 * MARGE) / hauteur);
+        echelle = Math.max(z.minScale || 0.3, Math.min(z.maxScale || 3, echelle));
+        if (Math.abs(echelle - this.scale) > 0.001) this.setScale(echelle);
+        const cx = (boite.left + boite.right) / 2 * this.scale;
+        const cy = (boite.top + boite.bottom) / 2 * this.scale;
+        this.scroll(largeurVolet + (vue.width - largeurVolet) / 2 - cx, vue.height / 2 - cy);
+    };
+
+    // Menu du clic droit de la R4 : Expliquer ce bloc · Dupliquer ce bloc (seul) · Dupliquer ce bloc et les n blocs en
+    // dessous · Ajouter / modifier un commentaire · Retirer le commentaire · Désactiver / Activer ce bloc · Supprimer.
+    (function menuClicDroitR4() {
+        const registre = Blockly.ContextMenuRegistry.registry, BLOC = Blockly.ContextMenuRegistry.ScopeType.BLOCK;
+        ['blockDuplicate', 'blockComment', 'blockHelp'].forEach(id => { try { registre.unregister(id); } catch (e) { /* deja absent */ } });
+        Blockly.Msg.CONTROLS_FLOW_STATEMENTS_OPERATOR_BREAK = 'sortir de la boucle';
+        Blockly.Msg.CONTROLS_FLOW_STATEMENTS_OPERATOR_CONTINUE = "passer à l'itération suivante";
+        Blockly.Msg.DISABLE_BLOCK = 'Désactiver ce bloc';
+        Blockly.Msg.ENABLE_BLOCK = 'Activer ce bloc';
+        function dupliquer(bloc, avecLaSuite) {
+            const etat = Blockly.serialization.blocks.save(bloc, { addCoordinates: false, addNextBlocks: avecLaSuite, saveIds: false });
+            const pos = bloc.getRelativeToSurfaceXY();
+            etat.x = pos.x + 40; etat.y = pos.y + 40;
+            Blockly.Events.setGroup(true);
+            let copie = null;
+            try { copie = Blockly.serialization.blocks.append(etat, bloc.workspace); } finally { Blockly.Events.setGroup(false); }
+            if (copie && copie.select) copie.select();
+        }
+        const blocsDessous = bloc => { let n = 0; for (let b = bloc.getNextBlock(); b; b = b.getNextBlock()) n++; return n; };
+        registre.register({
+            id: 'dupliquerSeul', scopeType: BLOC, weight: 1,
+            displayText: s => (s.block && s.block.getNextBlock() ? 'Dupliquer ce bloc seul' : 'Dupliquer ce bloc'),
+            preconditionFn: s => (s.block.isDuplicatable() ? 'enabled' : 'hidden'),
+            callback: s => dupliquer(s.block, false),
+        });
+        registre.register({
+            id: 'dupliquerSuite', scopeType: BLOC, weight: 1.5,
+            displayText: s => { const n = blocsDessous(s.block);
+                return n > 1 ? 'Dupliquer ce bloc et les ' + n + ' blocs en dessous' : 'Dupliquer ce bloc et celui en dessous'; },
+            preconditionFn: s => (s.block.isDuplicatable() && s.block.getNextBlock() ? 'enabled' : 'hidden'),
+            callback: s => dupliquer(s.block, true),
+        });
+        const commentable = b => b.isEditable() && !b.isInFlyout && !!(b.workspace.options && b.workspace.options.comments);
+        const aUnCommentaire = b => b.getCommentText() !== null && b.getCommentText() !== undefined;
+        registre.register({
+            id: 'commentaireAjouterModifier', scopeType: BLOC, weight: -99,
+            displayText: s => (aUnCommentaire(s.block) ? 'Modifier le commentaire' : 'Ajouter un commentaire'),
+            preconditionFn: s => (commentable(s.block) ? 'enabled' : 'hidden'),
+            callback: s => {
+                const b = s.block;
+                if (!aUnCommentaire(b)) b.setCommentText('');
+                const icone = b.getIcon && b.getIcon(Blockly.icons.IconType.COMMENT);
+                if (icone && icone.setBubbleVisible) icone.setBubbleVisible(true);
+            },
+        });
+        registre.register({
+            id: 'commentaireRetirer', scopeType: BLOC, weight: -98,
+            displayText: () => 'Retirer le commentaire',
+            preconditionFn: s => (commentable(s.block) && aUnCommentaire(s.block) ? 'enabled' : 'hidden'),
+            callback: s => s.block.setCommentText(null),
+        });
+    })();
+
+    // Variables et Fonctions : en haut de la colonne, un bouton « ＋ Créer une variable » / « ＋ Créer une fonction »
+    // (fond blanc, bord et texte de la couleur de la categorie, voir index.html) et une courte phrase d'aide ; dessous,
+    // les blocs de Blockly. « Créer une fonction » demande un nom puis pose un bloc « pour <nom> » vide en haut a gauche
+    // de la partie visible du programme (le bloc « pour faire quelque chose » quitte donc la colonne).
+    (function boutonsCreerR4() {
+        const enJson = defs => { try { return Blockly.utils.toolbox.convertFlyoutDefToJsonArray(defs); } catch (e) { return []; } };
+        ws.registerButtonCallback('EB_CREER_VARIABLE', () => Blockly.Variables.createVariableButtonHandler(ws));
+        ws.registerButtonCallback('EB_CREER_FONCTION', () => {
+            Blockly.dialog.prompt('Nom de la nouvelle fonction :', '', nom => {
+                nom = String(nom || '').trim();
+                if (!nom) return;
+                const vue = ws.getMetricsManager().getViewMetrics(true);
+                const b = Blockly.serialization.blocks.append({ type: 'procedures_defnoreturn', fields: { NAME: nom } }, ws);
+                b.moveTo(new Blockly.utils.Coordinate(vue.left + 40 / ws.scale, vue.top + 40 / ws.scale));
+                b.select();
+            });
+        });
+        ws.registerToolboxCategoryCallback('VARIABLE', w => [
+            { kind: 'button', text: '＋ Créer une variable', callbackKey: 'EB_CREER_VARIABLE', 'web-class': 'eb-creer eb-creer-variable' },
+            { kind: 'label', text: 'Une variable garde une valeur (un nombre, un texte…).', 'web-class': 'eb-creer-aide' },
+        ].concat(enJson(Blockly.Variables.flyoutCategory(w)).filter(d => String(d.kind).toUpperCase() !== 'BUTTON')));
+        ws.registerToolboxCategoryCallback('PROCEDURE', w => [
+            { kind: 'button', text: '＋ Créer une fonction', callbackKey: 'EB_CREER_FONCTION', 'web-class': 'eb-creer eb-creer-fonction' },
+            { kind: 'label', text: 'Une fonction regroupe des blocs sous un nom.', 'web-class': 'eb-creer-aide' },
+        ].concat(enJson(Blockly.Procedures.flyoutCategory(w)).filter(d => d.type !== 'procedures_defnoreturn')));
+    })();
+
+    // Colonne de blocs : « Contrôle » (boucles) ouverte au demarrage, pour voir tout de suite des blocs ; elle recouvre le
+    // programme et se referme d'un clic hors du programme (simulation, console, bandeau). Blockly la referme deja au clic
+    // sur le fond, sur la categorie ouverte et pendant le glisser d'un bloc.
+    (function colonneDeBlocsR4() {
+        const boite = ws.getToolbox && ws.getToolbox();
+        const volet = boite && boite.getFlyout && boite.getFlyout();
+        if (!boite || !volet) return;
+        setTimeout(() => {
+            const controle = boite.getToolboxItems().find(i => i.getName && i.getName() === 'Contrôle');
+            if (controle && !boite.getSelectedItem()) boite.setSelectedItem(controle);
+        }, 300);
+        document.addEventListener('pointerdown', e => {
+            if (!volet.isVisible() || !boite.getSelectedItem()) return;
+            const t = e.target;
+            if (t.closest && (t.closest('.blocklyToolboxDiv') || t.closest('.blocklyFlyout') || t.closest('#blocklyDiv')
+                || t.closest('.blocklyWidgetDiv') || t.closest('.blocklyDropDownDiv') || t.closest('#tuto-bulle'))) return;
+            boite.clearSelection();
+        }, true);
+    })();
     new MutationObserver(() => ws.setTheme(themeCourant()))
         .observe(racine, { attributes: true, attributeFilter: ['data-theme', 'data-contrast', 'data-saison'] });
     if (window.ResizeObserver) new ResizeObserver(() => Blockly.svgResize(ws)).observe($('blocklyDiv'));
@@ -500,6 +623,7 @@
     let exempleAffiche = null;
     function ouvrirAide(titre, html, exemple) {
         $('aide-titre').textContent = titre;
+        $('aide-titre').title = titre;
         $('aide-contenu').innerHTML = html;
         exempleAffiche = exemple || null;
         $('aide-exemple').hidden = !exemple;
@@ -637,8 +761,8 @@
     }
     const echapper = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     Blockly.ContextMenuRegistry.registry.register({
-        id: 'aide_bloc_mbot1', scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, weight: -1,
-        displayText: 'Aide sur ce bloc',
+        id: 'aide_bloc_mbot1', scopeType: Blockly.ContextMenuRegistry.ScopeType.BLOCK, weight: -100,   // en tête, comme la R4
+        displayText: 'Expliquer ce bloc',
         preconditionFn: () => 'enabled',
         callback: (scope) => {
             const b = scope.block;
@@ -662,7 +786,7 @@
             } catch (e) { cpp = ''; }
             if (CHAPEAUX.includes(b.type)) cpp = 'void setup() {\n  // les blocs placés dessous\n}';
             majCode();   // le generateur C++ est partage : on le remet sur le vrai programme
-            ouvrirAide('Aide : « ' + b.toString(60, '…') + ' »',
+            ouvrirAide('Aide : ' + b.toString(Infinity, '…'),
                 '<p>' + echapper(aide || 'Pas d\'aide pour ce bloc.') + '</p>' +
                 (cpp.trim() ? '<p>En C++ (Arduino, bibliothèque MeMCore) :</p><pre><code>' + echapper(cpp.trim()) + '</code></pre>' : ''),
                 (window.EXEMPLES_AIDE_MBOT1 || {})[b.type]);

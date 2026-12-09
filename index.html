@@ -188,12 +188,15 @@
     }
     .tb-dropdown-menu button[hidden] { display: none; }   /* sinon « display: block » ci-dessus affiche les boutons masques */
     .tb-dropdown-menu button:hover { background: #f0f0f0; }
-    .menu-titre { padding: 8px 14px 3px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #888; }
+    .menu-titre { padding: 8px 14px 3px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #666; }
     .menu-trait { border-top: 1px solid rgba(128,128,128,0.35); margin: 4px 0; }
     .tb-dropdown-menu button.choisi { font-weight: 700; color: var(--accent-fonce); }
     .tb-dropdown-menu button.choisi::after { content: '  ✓'; }
     #menu-aide-panneau { left: auto; right: 0; min-width: 240px; }
-    .menu-version { padding: 7px 14px 8px; border-top: 1px solid rgba(128,128,128,0.35); font-size: 11.5px; color: #888; cursor: default; }
+    .menu-version { padding: 7px 14px 8px; border-top: 1px solid rgba(128,128,128,0.35); font-size: 11.5px; color: #666; cursor: default; }
+    :root:not([data-theme="light"]) .menu-titre, :root:not([data-theme="light"]) .menu-version { color: #a8a8a8; }
+    :root[data-theme="light"][data-contrast="high"] .menu-titre, :root[data-theme="light"][data-contrast="high"] .menu-version { color: #000; }
+    :root:not([data-theme="light"])[data-contrast="high"] .menu-titre, :root:not([data-theme="light"])[data-contrast="high"] .menu-version { color: #fff; }
     :root:not([data-theme="light"]) .tb-dropdown-menu { background: #2a2c31; color: #e6e6e6; }
     :root:not([data-theme="light"]) .tb-dropdown-menu button { color: #e6e6e6; }
     :root:not([data-theme="light"]) .tb-dropdown-menu button:hover { background: #3a3d43; }
@@ -403,6 +406,26 @@
     #recherche-blocs input { width: 100%; box-sizing: border-box; padding: 6px 8px 6px 28px; font-size: 13px;
       border-radius: 4px; border: 1px solid var(--bordure-chrome); background: var(--fond-saisie); color: var(--texte-saisie); }
     #recherche-blocs input:focus { outline: 2px solid #ff5501; outline-offset: 0; }
+    /* Croix d'effacement de la recherche (bandeau.js), comme EasyBloc R4 WiFi ; la croix native du champ est masquee. */
+    #recherche-blocs input { padding-right: 24px; }
+    #recherche-blocs input::-webkit-search-cancel-button { display: none; }
+    #recherche-blocs-effacer { display: none; position: absolute; right: 12px; top: 50%; margin-top: -8px; width: 18px; height: 18px;
+      border: none; border-radius: 50%; padding: 0; background: transparent; color: var(--texte-saisie); font-size: 11px; line-height: 18px; cursor: pointer; }
+    #recherche-blocs-effacer:hover { background: #666; color: #fff; }
+    #recherche-blocs.remplie #recherche-blocs-effacer { display: block; }
+    .injectionDiv .blocklyFlyout .titre-recherche .blocklyFlyoutLabelText { font-style: normal !important; font-weight: 700 !important; }
+    /* Boutons « ＋ Créer une variable / fonction » (app.js), comme la R4 : fond blanc, bord et texte de la categorie. */
+    .blocklyFlyoutButton.eb-creer .blocklyFlyoutButtonBackground { fill: #fff; stroke-width: 2px; }
+    .blocklyFlyoutButton.eb-creer .blocklyFlyoutButtonShadow { fill: none; }
+    .blocklyFlyoutButton.eb-creer .blocklyText { font-weight: 700; }
+    .blocklyFlyoutButton.eb-creer-variable .blocklyFlyoutButtonBackground { stroke: #e64980; }
+    .blocklyFlyoutButton.eb-creer-variable .blocklyText { fill: #c2255c; }
+    .blocklyFlyoutButton.eb-creer-fonction .blocklyFlyoutButtonBackground { stroke: #495057; }
+    .blocklyFlyoutButton.eb-creer-fonction .blocklyText { fill: #495057; }
+    .blocklyFlyoutButton.eb-creer:hover .blocklyFlyoutButtonBackground { fill: #f1f3f5; }
+    .blocklyFlyoutLabel.eb-creer-aide .blocklyFlyoutLabelText { font-size: 12px; }
+    :root[data-contrast="high"] .blocklyFlyoutButton.eb-creer .blocklyFlyoutButtonBackground { fill: var(--ec-flyout) !important; stroke: var(--ec-label) !important; }
+    :root[data-contrast="high"] .blocklyFlyoutButton.eb-creer .blocklyText { fill: var(--ec-label) !important; }
 
     /* Contraste eleve : blocs noirs a contour blanc (sombre), blancs a contour noir (clair). */
     :root[data-contrast="high"] .blocklyPath { fill: #000 !important; stroke: #fff !important; stroke-width: 3px !important; }
@@ -421,6 +444,7 @@
     #aide-bloc .contenu p { margin: 0 0 8px; }
     #aide-bloc code { font-family: Consolas, monospace; background: var(--fond-saisie); padding: 1px 4px; border-radius: 3px; }
     #aide-bloc .fenetre { width: 640px; }
+    #aide-titre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #aide-exemple { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--ec-sep); }
     #aide-exemple[hidden] { display: none; }
     #aide-exemple h4 { margin: 0 0 4px; font-size: 14px; }
@@ -431,22 +455,44 @@
     #aide-exemple pre { margin: 6px 0 0; max-height: 180px; overflow: auto; }
     #aide-inserer[hidden], #aide-remplacer[hidden] { display: none; }
 
-    /* Visite guidee (tuto.js) */
-    #tuto-voile { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 9000; pointer-events: none; }
-    #tuto-consigne { font-weight: bold; color: #8a4b00; }
-    #tuto-fait { display: none; font-weight: bold; color: #1e8449; }
-    #tuto-nav { display: flex; gap: 6px; }
-    #tuto-spot { display: none; position: fixed; z-index: 9001; pointer-events: none; border-radius: 6px;
-      border: 2px solid #ff5501; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55); transition: all 0.2s ease; }
-    #tuto-bulle { display: none; position: fixed; z-index: 9002; width: 340px; max-width: calc(100vw - 16px); box-sizing: border-box;
-      padding: 14px 16px; background: #fffdf5; color: #1b2733; border: 2px solid #ff5501; border-radius: 10px;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); font-size: 13px; line-height: 1.45; }
-    #tuto-bulle h4 { margin: 0 0 6px; font-size: 15px; }
+    /* Visite guidee (tuto.js) : apparence et deroulement d'EasyBloc R4 WiFi (dec. 2026), aux couleurs de l'editeur mBot
+       (bleu nuit du bandeau, orange fonce). Le voile transparent prend les clics : la page ne reagit pas pendant une visite. */
+    #tuto-voile { display: none; position: fixed; inset: 0; z-index: 9000; background: transparent; cursor: default; }
+    #tuto-voile.sombre { background: rgba(15, 23, 42, 0.62); }
+    #tuto-spot.tuto-trou { display: none; position: fixed; z-index: 9001; pointer-events: none; border-radius: 10px;
+      outline: 3px solid #ffd43b; box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.62); transition: all 0.2s ease; }
+    #tuto-spot.tuto-trou::after { content: ''; position: absolute; inset: -3px; border-radius: 12px; border: 3px solid #ffd43b;
+      animation: tuto-pulse 1.6s ease-out infinite; }
+    @keyframes tuto-pulse { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { #tuto-spot.tuto-trou::after { animation: none; } }
+    #tuto-bulle.tuto-bulle { display: none; position: fixed; z-index: 9002; width: 360px; max-width: calc(100vw - 32px);
+      box-sizing: border-box; background: #fff; color: #1f2937; border-radius: 14px; padding: 18px 20px 14px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .35); line-height: 1.5; font-size: 15px; font-family: var(--font);
+      max-height: calc(100vh - 16px); overflow-y: auto; }
+    #tuto-bulle .tuto-etape { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #b33a00; margin-bottom: 4px; }
+    #tuto-bulle h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; color: #111827; }
     #tuto-bulle p { margin: 0 0 8px; }
-    #tuto-compteur { font-size: 11px; color: #8a3a10; margin-bottom: 2px; }
-    #tuto-boutons { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
-    #tuto-bulle button { font-size: 12px; padding: 5px 10px; margin: 0; background: #4a4a4a; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
-    #tuto-bulle button.pret { background: #27ae60; }
+    #tuto-bulle .tuto-points { display: flex; flex-wrap: wrap; gap: 5px; margin: 10px 0 2px; }
+    #tuto-bulle .tuto-point { width: 8px; height: 8px; border-radius: 50%; background: #dee2e6; }
+    #tuto-bulle .tuto-point.fait { background: #74c0fc; }
+    #tuto-bulle .tuto-point.ici { background: #1c7ed6; width: 20px; border-radius: 4px; }
+    #tuto-bulle .tuto-boutons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    #tuto-bulle .tuto-boutons .espace { flex: 1; }
+    #tuto-bulle button { font-family: inherit; font-size: 14px; font-weight: normal; border-radius: 8px; padding: 8px 14px; margin: 0;
+      cursor: pointer; border: 1px solid #ced4da; background: #fff; color: #343a40; }
+    #tuto-bulle button:hover { background: #f1f3f5; }
+    #tuto-bulle button.principal { background: #1f2b6b; border-color: #1f2b6b; color: #fff; font-weight: 600; }
+    #tuto-bulle button.principal:hover { background: #16205a; }
+    #tuto-bulle button.lien { border: none; background: none; color: #868e96; padding: 8px 4px; text-decoration: underline; }
+    #tuto-bulle button:focus-visible { outline: 3px solid #ffd43b; outline-offset: 2px; }
+    :root:not([data-theme="light"]) #tuto-bulle.tuto-bulle { background: #1f2430; color: #e9ecef; }
+    :root:not([data-theme="light"]) #tuto-bulle h2 { color: #f8f9fa; }
+    :root:not([data-theme="light"]) #tuto-bulle .tuto-etape { color: #ff9a5c; }
+    :root:not([data-theme="light"]) #tuto-bulle button { background: #2b3140; color: #e9ecef; border-color: #495057; }
+    :root:not([data-theme="light"]) #tuto-bulle button.principal { background: #8fa8ff; border-color: #8fa8ff; color: #0b1520; }
+    :root:not([data-theme="light"]) #tuto-bulle button.lien { background: none; color: #adb5bd; }
+    :root[data-contrast="high"] #tuto-bulle.tuto-bulle { border: 3px solid #000; box-shadow: none; }
+    :root:not([data-theme="light"])[data-contrast="high"] #tuto-bulle.tuto-bulle { border-color: #fff; background: #000; }
   </style>
 </head>
 <body>
@@ -492,8 +538,8 @@
     <label id="tb-nomfichier" title="Nom du programme (cliquez pour le renommer)">
       <input id="nom-fichier" type="text" value="mon_programme" spellcheck="false" aria-label="Nom du programme">
     </label>
-    <button class="tb-btn" id="btn-annuler" title="Défaire (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
-    <button class="tb-btn" id="btn-refaire" title="Refaire (Ctrl+Y)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
+    <button class="tb-btn" id="btn-annuler" title="Défaire" aria-label="Défaire (Ctrl+Z)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 010 10h-3"/></svg></button>
+    <button class="tb-btn" id="btn-refaire" title="Refaire" aria-label="Refaire (Ctrl+Y)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 000 10h3"/></svg></button>
     <span class="tb-sep"></span>
     <button class="tb-btn vue" id="btn-vue-simu" title="Afficher / masquer la simulation">Simulation</button>
     <button class="tb-btn vue" id="btn-vue-code" title="Afficher / masquer le code C++">Code</button>
