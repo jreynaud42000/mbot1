@@ -25,14 +25,15 @@ const ETAPES_GENERAL = [
     },
     {
         titre: 'Les catégories de blocs',
-        texte: 'Chaque catégorie a sa couleur, et ses blocs ont la même couleur que sa puce. En haut : les blocs du robot ' +
-            '(déplacements, capteurs, LED, son, ports). En bas : les blocs de programmation (logique, maths, variables…). ' +
+        texte: 'Chaque catégorie a sa couleur, et ses blocs ont la même couleur que sa puce. En haut : le début du programme, ' +
+            'les boucles, la logique et le temps ; au milieu : les blocs du robot (déplacements, capteurs, LED, son, ports) ; ' +
+            'en bas : variables, maths, texte et fonctions. ' +
             'Le champ « Rechercher un bloc » trouve un bloc par un mot.',
         cible: '.blocklyToolboxDiv',
     },
     {
         titre: 'Le début du programme',
-        texte: 'Un programme commence toujours par le bloc jaune « quand le programme démarre ». Un bloc posé seul, ' +
+        texte: 'Un programme commence toujours par le bloc bleu « quand le programme démarre ». Un bloc posé seul, ' +
             'sans être accroché sous ce bloc, est grisé : il ne s\'exécute pas.',
         cible: () => categorie('Événements'),
         avant: () => ouvrirCategorie('Événements'),

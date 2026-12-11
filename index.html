@@ -39,9 +39,9 @@
       --btn-green: #4caa3c; --btn-green-h: #3d8e2f;
       --couleur-bandeau: var(--bandeau-sombre);
       --ec-page: #1b1c1f;
-      --ec-cat-txt: #ddd; --ec-cat-hover: #2a2c30; --ec-cat-sel: #34363b; --ec-cat-sel-txt: #fff; --ec-cat-lisere: #e8a020;
+      --ec-cat-txt: #ddd; --ec-cat-hover: #35373c; --ec-cat-sel: #3f4146; --ec-cat-sel-txt: #fff; --ec-cat-lisere: #e8a020;   /* comme le micro:bit */
       --ec-cat-fw: normal; --ec-cat-bord-droit: 0 solid transparent;
-      --ec-puce-lisere: rgba(255,255,255,0.55); --ec-puce-lisere-w: 1.5px;
+      --ec-puce-lisere: transparent; --ec-puce-lisere-w: 0px;   /* pastille sans lisere, comme le micro:bit ; contour en contraste eleve seulement */
       --ec-grille: #34373d; --ec-flyout: #2a2c31; --ec-flyout-contour: none;
       --ec-label: #b5b8bf; --ec-label-fw: normal;
       --ec-sim: #1e1f23; --ec-bord: #3c3f45; --ec-bord-w: 2px; --ec-code: #222327; --ec-code-bord: #3c3f45;
@@ -120,6 +120,10 @@
       --ec-grille: #222a5c; --ec-flyout: #171c47;
       --ec-sim: #12163a; --ec-bord: #2c3577; --ec-code: #0f1438; --ec-code-bord: #2c3577;
       --ec-pan: #171c47; --ec-pan-bord: #2c3577; --ec-sep: #2c3577;
+    }
+    /* Sombre par defaut (charte Educatech) : colonne des categories comme le micro:bit (survol, selection, lisere orange). */
+    :root:not([data-saison]):not([data-theme="light"]):not([data-contrast="high"]) {
+      --ec-cat-hover: #35373c; --ec-cat-sel: #3f4146; --ec-cat-lisere: #e8a020;
     }
 
     html, body { height: 100%; }
@@ -388,11 +392,18 @@
     .blocklyToolboxCategory > .blocklyTreeRow:hover { background-color: var(--ec-cat-hover) !important; }
     .blocklyToolboxCategory > .blocklyTreeRow.blocklyTreeSelected { background-color: var(--ec-cat-sel) !important; box-shadow: inset 3px 0 0 var(--ec-cat-lisere); }
     .blocklyToolboxCategory > .blocklyTreeRow.blocklyTreeSelected .blocklyTreeLabel { color: var(--ec-cat-sel-txt) !important; }
-    .blocklyToolboxCategory .blocklyTreeRow { border-left-width: 0 !important; position: relative; padding-left: 33px !important; }
+    /* Mesures du micro:bit (et de la version Arduino R4) : colonne de 160 px, lignes a 10 px de marge haute et basse,
+       pastille de 14 px a 15 px du bord, texte 8 px plus loin ; un nom long passe sur deux lignes. */
+    .blocklyToolboxDiv { width: 160px !important; overflow-x: hidden !important; scrollbar-width: thin; }
+    .blocklyToolboxContents > *, .blocklyToolboxCategory { min-width: 0; max-width: 100%; box-sizing: border-box; }
+    .blocklyToolboxCategory .blocklyTreeRow { border-left-width: 0 !important; position: relative; height: auto !important;
+      line-height: normal; white-space: normal; padding: 10px 12px 10px 37px !important; margin: 0 !important; }
+    .blocklyToolboxCategory .blocklyTreeIcon:not(.blocklyTreeIconClosed):not(.blocklyTreeIconOpen) { display: none !important; }
+    .blocklyToolboxCategory .blocklyTreeRowContentContainer { display: flex; align-items: center; }
+    .blocklyToolboxCategory .blocklyTreeLabel { min-width: 0; white-space: normal !important; overflow-wrap: break-word; }
     .blocklyToolboxCategory .blocklyTreeRow::before {
-      content: ''; position: absolute; left: 6px; top: 50%; width: 18px; height: 18px; margin-top: -9px; border-radius: 50%;
+      content: ''; position: absolute; left: 15px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%;
       background: var(--puce, #888); box-shadow: 0 0 0 var(--ec-puce-lisere-w) var(--ec-puce-lisere); }
-    .blocklyTreeSeparator { border-bottom: 1px solid var(--ec-sep) !important; margin: 4px 8px; height: 0 !important; }
     pattern line { stroke: var(--ec-grille) !important; }
     .blocklyFlyoutBackground { fill: var(--ec-flyout) !important; fill-opacity: 1 !important; }
     .injectionDiv .blocklyFlyout { outline: var(--ec-flyout-contour); }

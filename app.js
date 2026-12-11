@@ -25,22 +25,28 @@
     // 2. BOITE A OUTILS ET COULEURS
     // ==========================================
     // Une couleur par categorie, utilisee a la fois par la puce et par TOUS ses blocs. Aucune couleur en double.
+    // Harmonisation avec l'editeur micro:bit (EasyBloc, dec. 2026, comme le mBot2) : memes noms, couleurs et ordre pour les
+    // categories communes ; les categories propres au mBot1 prennent la couleur de leur equivalent micro:bit (Capteurs =
+    // Capteurs, Carte et telecommande = Entrees/Sorties, Son = Actionneurs (Audio), Deplacements = Servos, Moteurs = Cartes
+    // d'extension, Evenements = Radio comme le mBot2) ; LED (comme le mBot2), Ports RJ25 et Ordinateur ont leur propre couleur.
+    // Couleurs foncees : texte blanc des blocs a 4,5:1 au moins.
     const PALETTE_CATEGORIES = {
-        'Événements': '#f59f00',
-        'Contrôle': '#e8590c',
-        'Déplacements': '#1c7ed6',
-        'Moteurs': '#0b7285',
-        'Capteurs': '#2b8a3e',
-        'Carte et télécommande': '#82c91e',
-        'LED': '#f03e3e',
-        'Son': '#be4bdb',
-        'Ports RJ25': '#7048e8',
-        'Ordinateur': '#868e96',
-        'Logique': '#5c7cfa',
-        'Maths': '#20c997',
-        'Texte': '#a9746e',
-        'Variables': '#e64980',
-        'Fonctions': '#495057',
+        'Événements': '#336C93',
+        'Boucles': '#BD4500',
+        'Logique': '#936D0A',
+        'Temps': '#2242A9',
+        'Déplacements': '#356D48',
+        'Moteurs': '#5C5C1E',
+        'Capteurs': '#00727A',
+        'Carte et télécommande': '#3D4B62',
+        'LED': '#9C1E7A',
+        'Son': '#7B2E2E',
+        'Ports RJ25': '#6B7280',
+        'Ordinateur': '#607610',
+        'Variables': '#A10D6E',
+        'Maths': '#6A244E',
+        'Texte': '#6D4415',
+        'Fonctions': '#5F2BD4',
     };
     const BLOCS_PALETTE_SUPPLEMENTAIRES = {
         'Variables': ['variables_get', 'variables_set', 'math_change'],
@@ -72,15 +78,24 @@
                 titre('Début du programme', true),
                 bloc('mb_demarrage'),
             ] },
-            { kind: 'category', name: 'Contrôle', contents: [
-                titre('Attendre', true),
-                bloc('mb_attendre', { S: nb(1) }), bloc('mb_attendre_jusqua'),
-                titre('Répéter'),
+            // « Controle » decoupe comme le micro:bit : Boucles, Logique (conditions comprises), Temps.
+            { kind: 'category', name: 'Boucles', contents: [
+                titre('Répéter', true),
                 bloc('mb_toujours'), bloc('controls_repeat_ext'), bloc('controls_whileUntil'),   // vides, comme EasyBloc R4 WiFi
                 bloc('controls_for'),
                 titre('Sortir de la boucle'), bloc('controls_flow_statements'),
-                titre('Conditions'),
+            ] },
+            { kind: 'category', name: 'Logique', contents: [
+                titre('Conditions', true),
                 bloc('controls_if'), bloc('controls_if', null, { extraState: { hasElse: true } }),
+                titre('Comparer et combiner'),
+                bloc('logic_compare', { B: nb(0) }), bloc('logic_operation'), bloc('logic_negate'), bloc('logic_boolean'),
+            ] },
+            { kind: 'category', name: 'Temps', contents: [
+                titre('Attendre', true),
+                bloc('mb_attendre', { S: nb(1) }), bloc('mb_attendre_jusqua'),
+                titre('Chronomètre'),
+                bloc('mb_chrono'), bloc('mb_chrono_raz'),
             ] },
             { kind: 'category', name: 'Déplacements', contents: [
                 titre('Pendant une durée', true),
@@ -106,8 +121,6 @@
                 bloc('mb_bouton'),
                 titre('Télécommande infrarouge'),
                 bloc('mb_ir'),
-                titre('Chronomètre'),
-                bloc('mb_chrono'), bloc('mb_chrono_raz'),
             ] },
             { kind: 'category', name: 'LED', contents: [
                 titre('LED de la carte', true),
@@ -128,10 +141,7 @@
                 bloc('mb_print', { TEXTE: txt('mesure') }),
                 bloc('mb_print', { TEXTE: { block: { type: 'text_join', inputs: { ADD0: txt('distance : '), ADD1: { block: { type: 'mb_distance' } } } } } }),
             ] },
-            { kind: 'sep' },
-            { kind: 'category', name: 'Logique', contents: [
-                bloc('logic_compare', { B: nb(0) }), bloc('logic_operation'), bloc('logic_negate'), bloc('logic_boolean'),
-            ] },
+            { kind: 'category', name: 'Variables', custom: 'VARIABLE' },
             { kind: 'category', name: 'Maths', contents: [
                 bloc('math_number'), bloc('math_arithmetic', { A: nb(1), B: nb(1) }),
                 bloc('math_random_int', { FROM: nb(1), TO: nb(10) }), bloc('math_round', { NUM: nb(3.1) }),
@@ -141,17 +151,18 @@
             { kind: 'category', name: 'Texte', contents: [
                 bloc('text'), bloc('text_join'), bloc('text_length', { VALUE: txt('mBot1') }),
             ] },
-            { kind: 'category', name: 'Variables', custom: 'VARIABLE' },
             { kind: 'category', name: 'Fonctions', custom: 'PROCEDURE' },
         ],
     };
 
     function appliquerPalette(toolbox) {
         const parType = {};
-        // A l'envers : un bloc general montre aussi dans une categorie du robot (« distance < 20 » dans Capteurs)
-        // garde la couleur de sa categorie d'origine (Logique), placee plus bas.
-        for (const cat of toolbox.contents.slice().reverse()) {
-            if (cat.kind !== 'category') continue;
+        // Un bloc general montre aussi dans une categorie du robot (« distance < 20 » dans Capteurs) garde la couleur de sa
+        // categorie d'origine (Logique) : les categories generales sont traitees d'abord, ou qu'elles soient dans la colonne
+        // (depuis l'harmonisation avec le micro:bit, Logique est au-dessus des categories du robot).
+        const GENERALES = ['Boucles', 'Logique', 'Temps', 'Variables', 'Maths', 'Texte', 'Fonctions'];
+        const categories = toolbox.contents.filter(c => c.kind === 'category');
+        for (const cat of categories.filter(c => GENERALES.includes(c.name)).concat(categories.filter(c => !GENERALES.includes(c.name)))) {
             const couleur = PALETTE_CATEGORIES[cat.name];
             cat.colour = couleur;
             for (const type of BLOCS_PALETTE_SUPPLEMENTAIRES[cat.name] || []) parType[type] = parType[type] || couleur;
@@ -185,19 +196,21 @@
         flyoutBackgroundColour: '#ffffff', flyoutForegroundColour: '#000000', flyoutOpacity: 1, scrollbarColour: '#000000',
         insertionMarkerColour: '#000000', insertionMarkerOpacity: 0.3, cursorColour: '#000000' });
     const THEME_CLAIR = theme('clairMbot1', Blockly.Themes.Classic, {
-        workspaceBackgroundColour: '#f2f2ef', toolboxBackgroundColour: '#2e2e2e', toolboxForegroundColour: '#dddddd',   // gris doux plutot que blanc
+        workspaceBackgroundColour: '#f2f2ef', toolboxBackgroundColour: '#1a1b1c', toolboxForegroundColour: '#dddddd',   // gris doux ; colonne comme le micro:bit
         flyoutBackgroundColour: '#dcdcd7', flyoutForegroundColour: '#555555', flyoutOpacity: 1 });
     const THEMES_SAISON = {
         halloween: theme('halloweenMbot1', THEME_SOMBRE, { workspaceBackgroundColour: '#141414', toolboxBackgroundColour: '#0f0d12', flyoutBackgroundColour: '#1f1a24', scrollbarColour: '#6b4a80' }),
         noel: theme('noelMbot1', THEME_SOMBRE, { workspaceBackgroundColour: '#0d1b2a', toolboxBackgroundColour: '#08131f', flyoutBackgroundColour: '#13263a', scrollbarColour: '#4a6a8a' }),
         salon: theme('salonMbot1', THEME_SOMBRE, { workspaceBackgroundColour: '#12163a', toolboxBackgroundColour: '#0c1030', flyoutBackgroundColour: '#171c47', scrollbarColour: '#4b5bb0' }),
     };
+    // Sombre par defaut : fonds de la charte Educatech, colonne des categories comme le micro:bit (#1a1b1c).
+    const THEME_DEFAUT = theme('defautMbot1', THEMES_SAISON.salon, { toolboxBackgroundColour: '#1a1b1c' });
     const racine = document.documentElement;
     function themeCourant() {
         const clair = racine.dataset.theme === 'light', eleve = racine.dataset.contrast === 'high';
         if (clair) return eleve ? THEME_CLAIR_ELEVE : THEME_CLAIR;
         // Sombre sans theme de saison : charte Educatech (comme l'editeur micro:bit, 31 oct. 2026), comme le salon.
-        return eleve ? THEME_SOMBRE_ELEVE : (THEMES_SAISON[racine.dataset.saison || 'salon'] || THEME_SOMBRE);
+        return eleve ? THEME_SOMBRE_ELEVE : (racine.dataset.saison ? (THEMES_SAISON[racine.dataset.saison] || THEME_SOMBRE) : THEME_DEFAUT);
     }
 
     // ==========================================
@@ -321,7 +334,7 @@
         ].concat(enJson(Blockly.Procedures.flyoutCategory(w)).filter(d => d.type !== 'procedures_defnoreturn')));
     })();
 
-    // Colonne de blocs : « Contrôle » (boucles) ouverte au demarrage, pour voir tout de suite des blocs ; elle recouvre le
+    // Colonne de blocs : « Boucles » ouverte au demarrage, pour voir tout de suite des blocs ; elle recouvre le
     // programme et se referme d'un clic hors du programme (simulation, console, bandeau). Blockly la referme deja au clic
     // sur le fond, sur la categorie ouverte et pendant le glisser d'un bloc.
     (function colonneDeBlocsR4() {
@@ -329,7 +342,7 @@
         const volet = boite && boite.getFlyout && boite.getFlyout();
         if (!boite || !volet) return;
         setTimeout(() => {
-            const controle = boite.getToolboxItems().find(i => i.getName && i.getName() === 'Contrôle');
+            const controle = boite.getToolboxItems().find(i => i.getName && i.getName() === 'Boucles');
             if (controle && !boite.getSelectedItem()) boite.setSelectedItem(controle);
         }, 300);
         document.addEventListener('pointerdown', e => {
