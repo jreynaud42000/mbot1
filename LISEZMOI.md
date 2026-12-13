@@ -25,7 +25,7 @@ Makeblock). Il y a trois façons d'exécuter un programme :
 ## Exécutable Windows (V1.0, nov. 2026)
 
 `dist/Mbot1Easybloc_V1.0/Mbot1Easybloc_V1.0.exe` (PyInstaller, mode dossier comme l'éditeur micro:bit) : **rien à
-installer**, ni Python ni outils. Distribuer le zip `dist/Mbot1Easybloc_V1.0.zip` (120 Mo, 358 Mo une fois décompressé)
+installer**, ni Python ni outils. Distribuer le zip `dist/Mbot1Easybloc_V1.0.zip` (128 Mo, environ 430 Mo une fois décompressé)
 et lancer l'exe depuis le dossier décompressé, jamais l'exe seul.
 
 - Les **outils de compilation sont embarqués** (`_internal/outils` : arduino-cli, noyau Arduino AVR, bibliothèque
@@ -38,10 +38,11 @@ et lancer l'exe depuis le dossier décompressé, jamais l'exe seul.
 - Port 8030, ou le suivant libre (jusqu'à 8039). `Mbot1Easybloc_V1.0.exe --sans-navigateur` n'ouvre pas le navigateur.
 - Reconstruire : `installer_outils.bat` une fois (pour remplir `outils/`), puis `python -m PyInstaller --noconfirm app.spec`
   (recette `app.spec`, version Windows `version_info.txt`) ; `build/` et `dist/` sont exclus de git.
-- Reconstruit le 13/12/2026 (toutes les évolutions jusqu'au commit 2439135 : colonne harmonisée, envoi en un clic,
-  bandeau bleu nuit…) : page identique aux sources ; programme (322 lignes de `.hex`, 32 s pour la première
+- Reconstruit le 13/12/2026 (toutes les évolutions jusqu'au commit c6ab8fc : pistes en dalles, relief, « Ma piste »,
+  vue 3D, colonne harmonisée, envoi en un clic, bandeau bleu nuit…) : page et Three.js identiques aux sources ; vue 3D
+  affichée par l'exe ; programme (322 lignes de `.hex`, 32 s pour la première
   compilation) et microprogramme du mode direct (1 703 lignes) compilés par l'exe avec ses outils embarqués ;
-  zip de 127 Mo (4 883 fichiers).
+  zip de 128 Mo (4 886 fichiers).
 - Vérifié le 19/11/2026 : contenu identique aux sources ; l'exe lancé sans navigateur sert la page et compile un programme
   (moteurs + ultrasons, `.hex` de 400 lignes) et le microprogramme du mode direct (1 703 lignes), avec les outils embarqués.
 
