@@ -5,6 +5,10 @@
 // selon la vitesse de ses deux roues (entrainement differentiel) ; les capteurs lisent la piste : ultrasons par
 // lancer de rayons sur les obstacles et les murs, suiveur de ligne par lecture du sol sous ses 2 capteurs.
 //
+// Pistes en dalles de 25 cm (« Puzzle concours » et « Ma piste », editeur de dalles), avec leur relief (rampes, etages,
+// bascule, pont), et vue 3D (vue3d.js) : repris de l'editeur mBot2 (dec. 2026). Le mBot1 n'a pas de gyroscope : le relief
+// agit sur la vitesse et les chutes, aucun bloc ne lit la pente.
+//
 // Dimensions : mBot ≈ 17 × 13 cm (Makeblock), ultrasons 3 a 400 cm (MeUltrasonicSensor). Le robot est dessine avec
 // la photo vue de dessus mbot1.png ; diametre des roues, entraxe et contour sont mesures sur cette photo (13 cm de
 // large = 352 pixels, perspective comprise : a confirmer a la regle). Vitesse des moteurs NON documentee : estimee (RPM_100).
@@ -85,6 +89,11 @@
             obstacles: [{ x: 70, y: 62, w: 20, h: 26 }, { x: 120, y: 18, w: 18, h: 30 }, { x: 125, y: 100, w: 30, h: 18 }, { x: 165, y: 60, w: 16, h: 16 }],
             dessin: quadrillage,
         },
+        // Pistes en dalles de 25 cm (DALLES plus bas) : la piste du concours, et « Ma piste », modifiable avec l'editeur.
+        puzzle: { nom: 'Puzzle concours (dalles 25 cm)', depart: [55, 112.5, 0], obstacles: [], grille: () => GRILLE_CONCOURS,
+                  dessin: c => dessinerGrille(c, GRILLE_CONCOURS) },
+        perso: { nom: 'Ma piste (dalles)', get depart() { return perso.depart; }, obstacles: [], grille: () => perso.grille,
+                 dessin: c => dessinerGrille(c, perso.grille) },
         zone: {
             nom: 'Zone à ne pas quitter', depart: [100, 75, 0], obstacles: [],
             dessin(ctx) {
@@ -98,20 +107,39 @@
     // ---------- Etat ----------
     const horloge = { t: 0, attentes: [] };   // temps de simulation (s) et attentes du programme
     const robot = { x: 40, y: 75, a: 0, cibleG: 0, cibleD: 0, rpmG: 0, rpmD: 0 };
-    let piste = 'ovale', obstacles = [], sol = null;   // sol : pixels de la piste (lecture des capteurs)
-    const fond = document.createElement('canvas');
-    fond.width = LARGEUR * ECH; fond.height = HAUTEUR * ECH;
-    fond.getContext('2d', { willReadFrequently: true });   // la piste est relue (getImageData) a chaque changement
+    let piste = 'ovale', obstacles = [], sol = null, solDessous = null;   // pixels lus par les capteurs (sur le tablier / dessous)
+    // Trois dessins du sol : « fond » pour l'affichage (tablier des ponts en transparence), « fondDessus » tel que le voit un
+    // robot sur le tablier, « fondDessous » tel que le voit un robot qui passe sous un pont (sans tablier). Sans pont,
+    // les trois sont identiques et seul « fond » est dessine.
+    const nouveauFond = () => {
+        const cv = document.createElement('canvas');
+        cv.width = LARGEUR * ECH; cv.height = HAUTEUR * ECH;
+        cv.getContext('2d', { willReadFrequently: true });   // la piste est relue (getImageData) a chaque changement
+        return cv;
+    };
+    const fond = nouveauFond(), fondDessus = nouveauFond(), fondDessous = nouveauFond();
+    let modeSol = 'affichage', avecPont = false;
     const canevas = $('piste'), ctx = canevas.getContext('2d');
 
     /** Dessine le sol de la piste et le relit pour les capteurs (sans toucher au robot ni aux obstacles). */
-    function dessinerSol() {
-        const c = fond.getContext('2d');
+    let versionSol = 0;   // change a chaque redessin du sol : la vue 3D recopie alors la texture
+    function rendreSol(cv, mode) {
+        const c = cv.getContext('2d');
+        modeSol = mode;
         c.setTransform(1, 0, 0, 1, 0, 0);
-        c.fillStyle = '#ffffff'; c.fillRect(0, 0, fond.width, fond.height);
+        c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height);
         c.setTransform(ECH, 0, 0, ECH, 0, 0);
         PISTES[piste].dessin(c);
-        sol = c.getImageData(0, 0, fond.width, fond.height).data;
+        modeSol = 'affichage';
+        return c.getImageData(0, 0, cv.width, cv.height).data;
+    }
+    function dessinerSol() {
+        const p = PISTES[piste];
+        avecPont = !!(p.grille && p.grille().some(rangee => rangee.some(cell => cell && DALLES[cell.type] && DALLES[cell.type].pont)));
+        const affichage = rendreSol(fond, 'affichage');
+        if (avecPont) { sol = rendreSol(fondDessus, 'dessus'); solDessous = rendreSol(fondDessous, 'dessous'); }
+        else { sol = affichage; solDessous = affichage; }
+        versionSol++;
     }
     function chargerPiste(cle) {
         piste = PISTES[cle] ? cle : 'ovale';
@@ -122,20 +150,25 @@
         try { localStorage.setItem('mbot1_piste', piste); } catch (e) { /* navigation privee */ }
     }
     function replacer() {
+        Object.assign(relief, { tombe: false, z: 0, tangage: 0 });
+        basculesEtat = {};
         const [x, y, a] = PISTES[piste].depart;
         Object.assign(robot, { x, y, a: a * Math.PI / 180, cibleG: 0, cibleD: 0, rpmG: 0, rpmD: 0 });
+        relief.z = hauteur(x, y);
     }
 
     // ---------- Capteurs ----------
     const avant = (f, l) => [robot.x + Math.cos(robot.a) * f - Math.sin(robot.a) * l, robot.y + Math.sin(robot.a) * f + Math.cos(robot.a) * l];
     function couleurSolEn(x, y) {   // moyenne 3 × 3 pixels (0 a 255)
         let r = 0, g = 0, b = 0, n = 0;
+        // Robot au sol sous un pont : ses capteurs voient le sol, pas le tablier.
+        const pixels = avecPont && relief.z < 6 && (() => { const l = lieu(x, y); return l && l.d && l.d.pont; })() ? solDessous : sol;
         const cx = Math.round(x * ECH), cy = Math.round(y * ECH);
         for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
             const px = cx + dx, py = cy + dy;
             if (px < 0 || py < 0 || px >= fond.width || py >= fond.height) { n++; continue; }   // hors piste : noir
             const i = (py * fond.width + px) * 4;
-            r += sol[i]; g += sol[i + 1]; b += sol[i + 2]; n++;
+            r += pixels[i]; g += pixels[i + 1]; b += pixels[i + 2]; n++;
         }
         return [r / n, g / n, b / n];
     }
@@ -174,6 +207,155 @@
         return pts.some(([x, y]) => x < 0 || y < 0 || x > LARGEUR || y > HAUTEUR ||
             obstacles.some(o => x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h));
     }
+    // ---------- Dalles de 25 cm (pistes « Puzzle concours » et « Ma piste ») ----------
+    // Comme le « Pack puzzle concours robotique » (Technologie Services, ref. 277697). Chaque dalle est dessinee dans son
+    // repere (u vers la droite, v vers le bas, de 0 a 25 cm), la ligne entrant au milieu du bord gauche, puis tournee de
+    // rot quarts de tour dans le sens des aiguilles d'une montre. Les pentes montent vers u = 25 (fleche de la legende).
+    // Hauteurs ESTIMEES (la fiche du pack ne les donne pas) : etage 1 a 6 cm, etage 2 a 12 cm, pentes d'une dalle
+    // (6 cm de denivele, environ 13°), bascule pivotant a 3 cm du sol. A corriger ici apres mesure du vrai pack.
+    const DALLE = 25, COLONNES = LARGEUR / DALLE, RANGEES = HAUTEUR / DALLE, PIVOT_BASCULE = 3;
+    const GRIS = { pente: '#f4f5f7', etage1: '#eceef1', etage2: '#e2e5e9', bascule: '#f1f3f5' };
+    const trait = (c, ...pts) => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts.slice(1)) c.lineTo(x, y); c.stroke(); };
+    const droite = c => trait(c, [0, 12.5], [25, 12.5]);
+    const virage = c => { c.beginPath(); c.arc(0, 25, 12.5, -Math.PI / 2, 0); c.stroke(); };
+    const brancheT = c => { droite(c); trait(c, [12.5, 12.5], [12.5, 25]); };
+    const brancheX = c => { droite(c); trait(c, [12.5, 0], [12.5, 25]); };
+    const vert = (c, x, y) => { c.fillStyle = '#2f9e44'; c.fillRect(x, y, 3, 3); };
+    const legende = (c, t) => { c.fillStyle = '#9aa1a8'; c.font = '3px "Segoe UI", Arial, sans-serif'; c.textAlign = 'center'; c.fillText(t, 12.5, 5); };
+    const DALLES = {
+        droite: { nom: 'Ligne droite', dessin: droite },
+        virage: { nom: 'Virage courbe', dessin: virage },
+        virage_angle: { nom: 'Virage en angle', dessin: c => trait(c, [0, 12.5], [12.5, 12.5], [12.5, 25]) },
+        double_virage: { nom: 'Double virage court', dessin: c => { c.beginPath(); c.moveTo(0, 12.5); c.bezierCurveTo(8, 12.5, 6, 20, 12.5, 20); c.bezierCurveTo(19, 20, 17, 12.5, 25, 12.5); c.stroke(); } },
+        zigzag: { nom: 'Zigzag en angle', dessin: c => trait(c, [0, 12.5], [5, 6], [10, 19], [15, 6], [20, 19], [25, 12.5]) },
+        zigzag_courbe: { nom: 'Zigzag courbe', dessin: c => { c.beginPath(); c.moveTo(0, 12.5); c.bezierCurveTo(4, 4, 8, 4, 12.5, 12.5); c.bezierCurveTo(17, 21, 21, 21, 25, 12.5); c.stroke(); } },
+        discontinue: { nom: 'Ligne discontinue', dessin: c => { trait(c, [0, 12.5], [6, 12.5]); trait(c, [10, 12.5], [15, 12.5]); trait(c, [19, 12.5], [25, 12.5]); } },
+        t: { nom: 'Croisement en T', dessin: brancheT },
+        t_vert: { nom: 'Croisement en T, tourner (marque verte)', dessin: c => { brancheT(c); vert(c, 5, 15); } },
+        t_demitour: { nom: 'Croisement en T, demi-tour (deux marques)', dessin: c => { brancheT(c); vert(c, 5, 15); vert(c, 5, 7); } },
+        x: { nom: 'Croisement en X', dessin: brancheX },
+        x_vert: { nom: 'Croisement en X, tourner (marque verte)', dessin: c => { brancheX(c); vert(c, 5, 15); } },
+        arrivee: { nom: 'Arrivée (ligne rouge)', dessin: c => { droite(c); c.save(); c.strokeStyle = '#e03131'; c.lineWidth = 2; trait(c, [12.5, 3.5], [12.5, 21.5]); c.restore(); } },
+        pente1: { nom: 'Pente étage 1 (monte vers la flèche)', fond: GRIS.pente, h: u => 6 * u / 25, dessin: c => { legende(c, 'pente 1 ▸'); droite(c); } },
+        pente2: { nom: 'Pente étage 2 (monte vers la flèche)', fond: GRIS.pente, h: u => 6 + 6 * u / 25, dessin: c => { legende(c, 'pente 2 ▸'); droite(c); } },
+        etage1: { nom: 'Étage 1, ligne droite', fond: GRIS.etage1, h: () => 6, dessin: c => { legende(c, 'étage 1'); droite(c); } },
+        etage1_virage: { nom: 'Étage 1, virage', fond: GRIS.etage1, h: () => 6, dessin: c => { legende(c, 'étage 1'); virage(c); } },
+        // Pont : tablier a 12 cm, evide dessous ; au sol, une ligne le croise a angle droit (passage inferieur).
+        etage2: { nom: 'Étage 2, ligne droite (pont, passage dessous)', fond: GRIS.etage2, pont: true, h: () => 12,
+                  sol: c => trait(c, [12.5, 0], [12.5, 25]), dessin: c => { legende(c, 'étage 2 · pont'); droite(c); } },
+        etage2_virage: { nom: 'Étage 2, virage', fond: GRIS.etage2, h: () => 12, dessin: c => { legende(c, 'étage 2'); virage(c); } },
+        bascule: { nom: 'Bascule', fond: GRIS.bascule, bascule: true, dessin: c => {
+            legende(c, 'bascule'); droite(c);
+            c.save(); c.strokeStyle = '#c3c8ce'; c.lineWidth = 0.4; c.setLineDash([1.5, 1.5]); trait(c, [12.5, 0], [12.5, 25]); c.restore();
+        } },
+    };
+    /** Une dalle dans son repere de 25 x 25 cm, tournee de cell.rot quarts de tour. */
+    // Pont (d.pont) selon modeSol : « dessous » = seulement la ligne au sol ; « dessus » = tablier opaque ;
+    // « affichage » = ligne au sol, puis tablier en transparence avec sa ligne.
+    function dessinerDalle(c, cell) {
+        const d = DALLES[cell.type];
+        if (!d) return;
+        c.save();
+        c.translate(12.5, 12.5); c.rotate((cell.rot || 0) * Math.PI / 2); c.translate(-12.5, -12.5);
+        c.strokeStyle = '#111'; c.lineWidth = LARGEUR_LIGNE; c.lineJoin = 'round'; c.lineCap = 'butt';
+        if (d.pont && modeSol !== 'dessus') d.sol(c);
+        if (d.pont && modeSol === 'dessous') { c.restore(); return; }
+        if (d.fond) {
+            c.globalAlpha = d.pont && modeSol === 'affichage' ? 0.6 : 1;
+            c.fillStyle = d.fond; c.fillRect(0, 0, DALLE, DALLE);
+            c.globalAlpha = 1;
+        }
+        c.strokeStyle = '#111'; c.lineWidth = LARGEUR_LIGNE;
+        d.dessin(c);
+        c.restore();
+    }
+    function dessinerGrille(c, grille) {
+        c.strokeStyle = '#dcdfe3'; c.lineWidth = 0.25;   // joints des dalles
+        for (let x = DALLE; x < LARGEUR; x += DALLE) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, HAUTEUR); c.stroke(); }
+        for (let y = DALLE; y < HAUTEUR; y += DALLE) { c.beginPath(); c.moveTo(0, y); c.lineTo(LARGEUR, y); c.stroke(); }
+        grille.forEach((rangee, r) => rangee.forEach((cell, col) => {
+            if (!cell) return;
+            c.save(); c.translate(col * DALLE, r * DALLE); dessinerDalle(c, cell); c.restore();
+        }));
+    }
+    const grilleVide = () => Array.from({ length: RANGEES }, () => Array(COLONNES).fill(null));
+    const copieGrille = g => g.map(rangee => rangee.map(cell => (cell ? { type: cell.type, rot: cell.rot || 0 } : null)));
+    // Piste du concours : boucle avec zigzag, bascule, ligne discontinue, T avec marque verte (branche a droite), montee a
+    // l'etage 1 (virage) puis a l'etage 2, descente, croisement en X et arrivee rouge.
+    const GRILLE_CONCOURS = (() => {
+        const g = grilleVide(), p = (c, r, type, rot = 0) => { g[r][c] = { type, rot }; };
+        p(1, 1, 'virage', 3); p(2, 1, 'pente1'); p(3, 1, 'pente2'); p(4, 1, 'etage2'); p(5, 1, 'pente2', 2); p(6, 1, 'etage1_virage');
+        p(1, 2, 'x'); p(6, 2, 'pente1', 3);
+        p(1, 3, 'arrivee', 1); p(6, 3, 't_vert', 3); p(7, 3, 'droite');
+        p(1, 4, 'virage', 2); p(2, 4, 'droite'); p(3, 4, 'zigzag'); p(4, 4, 'bascule'); p(5, 4, 'discontinue'); p(6, 4, 'virage', 1);
+        return g;
+    })();
+    // « Ma piste » : modifiable avec l'editeur, gardee dans ce navigateur et enregistree avec le programme (.ino).
+    const CLE_PERSO = 'mbot1_piste_perso';
+    const perso = { grille: grilleVide(), depart: [37.5, 112.5, 0] };
+    function grilleValide(g) {
+        return Array.isArray(g) && g.length === RANGEES && g.every(r => Array.isArray(r) && r.length === COLONNES &&
+            r.every(cell => cell === null || (cell && DALLES[cell.type] && [0, 1, 2, 3].includes(cell.rot || 0))));
+    }
+    try {
+        const m = JSON.parse(localStorage.getItem(CLE_PERSO));
+        if (m && grilleValide(m.grille)) { perso.grille = copieGrille(m.grille); if (Array.isArray(m.depart) && m.depart.length === 3) perso.depart = m.depart.map(Number); }
+    } catch (e) { /* rien de memorise */ }
+    function sauverPerso() { try { localStorage.setItem(CLE_PERSO, JSON.stringify(perso)); } catch (e) { /* navigation privee */ } }
+
+    // ---------- Relief des dalles ----------
+    const relief = { tombe: false, z: 0, tangage: 0 };
+    let basculesEtat = {};   // « colonne,rangee » -> +1 (cote u = 0 en bas) ... -1 (cote u = 25 en bas)
+    /** Dalle sous le point (x, y) et coordonnees du point dans le repere de la dalle, ou null. */
+    function lieu(x, y) {
+        const p = PISTES[piste];
+        if (!p || !p.grille) return null;
+        const c = Math.floor(x / DALLE), r = Math.floor(y / DALLE);
+        if (c < 0 || r < 0 || c >= COLONNES || r >= RANGEES) return null;
+        const cell = p.grille()[r][c];
+        if (!cell) return null;
+        const th = (cell.rot || 0) * Math.PI / 2, dx = x - c * DALLE - 12.5, dy = y - r * DALLE - 12.5;
+        return { c, r, cell, d: DALLES[cell.type], u: 12.5 + dx * Math.cos(th) + dy * Math.sin(th), v: 12.5 - dx * Math.sin(th) + dy * Math.cos(th) };
+    }
+    /** Hauteur du sol fixe, sans les bascules ni le tablier des ponts (sol de la vue 3D), en cm. */
+    function hauteurFixe(x, y) {
+        const l = lieu(x, y);
+        return l && l.d && l.d.h && !l.d.pont ? l.d.h(l.u, l.v) : 0;
+    }
+    /** Hauteur sous le robot, bascules et ponts compris, en cm. Sur un pont, le robot reste a son niveau :
+     *  sur le tablier s'il y arrive d'en haut (zRef au-dessus de 6 cm), au sol dessous sinon. */
+    function hauteur(x, y, zRef = relief.z) {
+        const l = lieu(x, y);
+        if (l && l.d && l.d.pont) return zRef > 6 ? l.d.h(l.u, l.v) : 0;
+        if (l && l.d && l.d.bascule) {
+            const t = basculesEtat[l.c + ',' + l.r] ?? 1;
+            return PIVOT_BASCULE + t * PIVOT_BASCULE * (l.u - 12.5) / 12.5;
+        }
+        return hauteurFixe(x, y);
+    }
+    /** Bascule : elle penche du cote ou se trouve le centre du robot (environ 0,4 s pour basculer). */
+    // Une fois le robot passe, elle revient a sa position de depart (cote d'entree u = 0 en bas) en environ 1 s.
+    function majBascule(dt) {
+        const l = lieu(robot.x, robot.y);
+        const ici = l && l.d && l.d.bascule ? l.c + ',' + l.r : null;
+        for (const cle of Object.keys(basculesEtat)) {
+            if (cle === ici) continue;
+            const t = basculesEtat[cle] + Math.min(dt * 2, 1 - basculesEtat[cle]);
+            if (t >= 1) delete basculesEtat[cle]; else basculesEtat[cle] = t;
+        }
+        if (!ici) return;
+        const t = basculesEtat[ici] ?? 1, cible = l.u > 12.5 ? -1 : 1;
+        basculesEtat[ici] = t + Math.max(-dt * 5, Math.min(dt * 5, cible - t));
+    }
+    /** Bascules de la piste, pour la vue 3D. */
+    function listeBascules() {
+        const p = PISTES[piste], liste = [];
+        if (p && p.grille) p.grille().forEach((rangee, r) => rangee.forEach((cell, c) => {
+            if (cell && DALLES[cell.type] && DALLES[cell.type].bascule) liste.push({ c, r, rot: cell.rot || 0, t: basculesEtat[c + ',' + r] ?? 1 });
+        }));
+        return liste;
+    }
+
     let bloque = false;
     function avancer(dt) {
         const k = 1 - Math.exp(-dt / TAU_MOTEUR);
@@ -182,10 +364,29 @@
         const ancien = { x: robot.x, y: robot.y, a: robot.a };
         const vG = robot.rpmG / 60 * Math.PI * ROUE_D, vD = robot.rpmD / 60 * Math.PI * ROUE_D;   // cm/s
         robot.a += (vG - vD) / ENTRAXE * dt;   // repere ecran (y vers le bas) : roue gauche plus rapide = virage a droite
-        robot.x += Math.cos(robot.a) * (vG + vD) / 2 * dt;
-        robot.y += Math.sin(robot.a) * (vG + vD) / 2 * dt;
+        // En pente, le robot perd un peu de vitesse en montee et en gagne en descente.
+        const facteurPente = Math.max(0.5, Math.min(1.5, 1 - 0.3 * Math.sin(relief.tangage)));
+        robot.x += Math.cos(robot.a) * (vG + vD) / 2 * dt * facteurPente;
+        robot.y += Math.sin(robot.a) * (vG + vD) / 2 * dt * facteurPente;
         bloque = collision();
+        const zNouveau = hauteur(robot.x, robot.y);
+        if (!bloque && zNouveau - relief.z > 3) bloque = true;   // bord d'un etage pris de cote : infranchissable
         if (bloque) Object.assign(robot, ancien);   // contre un mur : le robot reste en place, ses roues patinent
+        else {
+            if (relief.z - zNouveau > 3 && !relief.tombe) {   // sortie par le bord d'un etage : chute
+                relief.tombe = true;
+                relief.tangage = 0;
+                Object.assign(robot, { cibleG: 0, cibleD: 0, rpmG: 0, rpmD: 0 });
+                console_('Le robot est tombé de l\'étage (chute de ' + Math.round(relief.z - zNouveau) + ' cm). « Replacer » le remet au départ.', 'err');
+            }
+            relief.z = zNouveau;
+        }
+        majBascule(dt);
+        if (!relief.tombe) {   // tangage : difference de hauteur entre l'avant et l'arriere du robot
+            const [xa, ya] = avant(6, 0), [xr, yr] = avant(-6, 0);
+            relief.tangage = Math.atan2(hauteur(xa, ya) - hauteur(xr, yr), 12);
+            relief.z = hauteur(robot.x, robot.y);
+        }
     }
 
     // ---------- Dessin ----------
@@ -196,6 +397,7 @@
         ctx.drawImage(fond, 0, 0);
         ctx.setTransform(ECH, 0, 0, ECH, 0, 0);
         ctx.strokeStyle = '#495057'; ctx.lineWidth = 1; ctx.strokeRect(0.5, 0.5, LARGEUR - 1, HAUTEUR - 1);
+        if (edition.actif) dessinerEdition();
         for (const o of obstacles) {
             ctx.fillStyle = '#b07a46'; ctx.fillRect(o.x, o.y, o.w, o.h);
             ctx.strokeStyle = '#7a4f26'; ctx.lineWidth = 0.6; ctx.strokeRect(o.x, o.y, o.w, o.h);
@@ -247,6 +449,17 @@
             ctx.beginPath(); ctx.arc(LIGNE_F, l, 0.55, 0, 2 * Math.PI); ctx.fill();
         }
         ctx.restore();
+        // Robot au sol sous un pont : le tablier passe par-dessus lui, redessine en transparence.
+        if (avecPont && relief.z < 6) {
+            const D = DALLE * ECH;
+            ctx.save();
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.globalAlpha = 0.55;
+            PISTES[piste].grille().forEach((rangee, r) => rangee.forEach((cell, c) => {
+                if (cell && DALLES[cell.type] && DALLES[cell.type].pont) ctx.drawImage(fondDessus, c * D, r * D, D, D, c * D, r * D, D, D);
+            }));
+            ctx.restore();
+        }
     }
     function majMesures() {
         $('m-distance').textContent = mesureUltrasons().toLocaleString('fr-FR') + ' cm';
@@ -452,15 +665,18 @@
     const obstacleSous = (x, y) => obstacles.slice().reverse().find(o => x >= o.x && x <= o.x + o.w && y >= o.y && y <= o.y + o.h);
     canevas.addEventListener('pointerdown', (e) => {
         const [x, y] = versCm(e);
+        if (edition.actif) { if (e.button === 0) poserDalle(x, y); return; }
         if (Math.hypot(x - robot.x, y - robot.y) < 10 * ECHELLE_ROBOT) prise = { cible: robot, dx: robot.x - x, dy: robot.y - y };
         else { const o = obstacleSous(x, y); if (o) prise = { cible: o, dx: o.x - x, dy: o.y - y }; }
         if (prise) { canevas.setPointerCapture(e.pointerId); canevas.classList.add('glisse'); }
     });
     canevas.addEventListener('pointermove', (e) => {
+        if (edition.actif) { const [x, y] = versCm(e); edition.survol = [Math.floor(x / DALLE), Math.floor(y / DALLE)]; return; }
         if (!prise) return;
         const [x, y] = versCm(e);
         prise.cible.x = Math.max(0, Math.min(LARGEUR - (prise.cible.w || 0), x + prise.dx));
         prise.cible.y = Math.max(0, Math.min(HAUTEUR - (prise.cible.h || 0), y + prise.dy));
+        if (prise.cible === robot) Object.assign(relief, { z: hauteur(robot.x, robot.y), tombe: false });   // pose a la main : a la hauteur du sol
     });
     const lacher = () => { prise = null; canevas.classList.remove('glisse'); };
     canevas.addEventListener('pointerup', lacher);
@@ -471,7 +687,15 @@
         e.preventDefault();
         robot.a += (e.deltaY > 0 ? 15 : -15) * Math.PI / 180;
     }, { passive: false });
+    canevas.addEventListener('pointerleave', () => { edition.survol = null; });
+    canevas.addEventListener('contextmenu', (e) => {   // edition : clic droit sur une dalle posee = la tourner d'un quart de tour
+        if (!edition.actif) return;
+        e.preventDefault();
+        const [x, y] = versCm(e), c = Math.floor(x / DALLE), r = Math.floor(y / DALLE), cell = perso.grille[r] && perso.grille[r][c];
+        if (cell) { cell.rot = ((cell.rot || 0) + 1) % 4; sauverPerso(); dessinerSol(); }
+    });
     canevas.addEventListener('dblclick', (e) => {
+        if (edition.actif) return;
         const [x, y] = versCm(e), o = obstacleSous(x, y);
         if (o) obstacles.splice(obstacles.indexOf(o), 1);
     });
@@ -481,6 +705,87 @@
         obstacles.push(o);
     });
     $('btn-replacer').addEventListener('click', replacer);
+
+    // ---------- Editeur de piste en dalles (« Ma piste ») ----------
+    // « Modifier la piste » : grille sur la vue de dessus et palette des dalles en dessous. Choisir une dalle, cliquer une
+    // case pour la poser (elle remplace celle qui s'y trouve) ; « Pivoter » tourne la dalle choisie, clic droit sur une
+    // dalle posee la tourne ; « Gomme » retire ; « Départ ici » prend la position actuelle du robot comme depart.
+    const edition = { actif: false, type: 'droite', rot: 0, gomme: false, survol: null };
+    const palette = $('palette-dalles');
+    function vignettes() {
+        palette.textContent = '';
+        for (const [cle, d] of Object.entries(DALLES)) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'vignette-dalle' + (cle === edition.type && !edition.gomme ? ' choisie' : '');
+            b.title = d.nom; b.setAttribute('aria-label', d.nom);
+            b.setAttribute('aria-pressed', String(cle === edition.type && !edition.gomme));
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = 50;
+            const c = cv.getContext('2d');
+            c.scale(2, 2); c.fillStyle = '#fff'; c.fillRect(0, 0, DALLE, DALLE);
+            dessinerDalle(c, { type: cle, rot: edition.rot });
+            b.appendChild(cv);
+            b.addEventListener('click', () => { edition.type = cle; edition.gomme = false; vignettes(); });
+            palette.appendChild(b);
+        }
+        $('outil-gomme').classList.toggle('choisi', edition.gomme);
+        $('outil-gomme').setAttribute('aria-pressed', String(edition.gomme));
+    }
+    function poserDalle(x, y) {
+        const c = Math.floor(x / DALLE), r = Math.floor(y / DALLE);
+        if (c < 0 || r < 0 || c >= COLONNES || r >= RANGEES) return;
+        perso.grille[r][c] = edition.gomme ? null : { type: edition.type, rot: edition.rot };
+        sauverPerso(); dessinerSol();
+    }
+    function dessinerEdition() {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 85, 1, 0.7)'; ctx.lineWidth = 0.3; ctx.setLineDash([1, 1]);
+        for (let x = DALLE; x < LARGEUR; x += DALLE) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, HAUTEUR); ctx.stroke(); }
+        for (let y = DALLE; y < HAUTEUR; y += DALLE) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LARGEUR, y); ctx.stroke(); }
+        ctx.setLineDash([]);
+        if (edition.survol) {
+            const [c, r] = edition.survol;
+            ctx.translate(c * DALLE, r * DALLE);
+            if (edition.gomme) { ctx.fillStyle = 'rgba(224, 49, 49, 0.25)'; ctx.fillRect(0, 0, DALLE, DALLE); }
+            else { ctx.globalAlpha = 0.55; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, DALLE, DALLE); dessinerDalle(ctx, { type: edition.type, rot: edition.rot }); ctx.globalAlpha = 1; }
+            ctx.strokeStyle = '#ff5501'; ctx.lineWidth = 0.6; ctx.strokeRect(0, 0, DALLE, DALLE);
+        }
+        ctx.restore();
+    }
+    function entrerEdition() {
+        if (window.vue3dTest && window.vue3dTest.etat().actif) $('btn-vue3d').click();   // l'edition se fait vue de dessus
+        if (piste !== 'perso') {
+            if (!perso.grille.some(r => r.some(Boolean))) {   // premiere fois : on part de la piste du concours
+                perso.grille = copieGrille(GRILLE_CONCOURS); perso.depart = PISTES.puzzle.depart.slice(); sauverPerso();
+            }
+            chargerPiste('perso'); choix.value = 'perso';
+        }
+        edition.actif = true;
+        $('editeur-piste').hidden = false; $('btn-editer-piste').hidden = true;
+        vignettes();
+    }
+    function sortirEdition() {
+        edition.actif = false; edition.survol = null;
+        $('editeur-piste').hidden = true; $('btn-editer-piste').hidden = false;
+    }
+    $('btn-editer-piste').addEventListener('click', entrerEdition);
+    $('outil-terminer').addEventListener('click', sortirEdition);
+    $('outil-pivoter').addEventListener('click', () => { edition.rot = (edition.rot + 1) % 4; vignettes(); });
+    $('outil-gomme').addEventListener('click', () => { edition.gomme = !edition.gomme; vignettes(); });
+    $('outil-depart').addEventListener('click', () => {
+        perso.depart = [Math.round(robot.x * 10) / 10, Math.round(robot.y * 10) / 10, Math.round(robot.a * 180 / Math.PI)];
+        sauverPerso();
+        console_('Départ de « Ma piste » : position actuelle du robot.', 'info');
+    });
+    $('outil-vide').addEventListener('click', () => {
+        if (!confirm('Retirer toutes les dalles de « Ma piste » ?')) return;
+        perso.grille = grilleVide(); sauverPerso(); dessinerSol();
+    });
+    $('outil-concours').addEventListener('click', () => {
+        if (!confirm('Remplacer « Ma piste » par la piste du concours ?')) return;
+        perso.grille = copieGrille(GRILLE_CONCOURS); perso.depart = PISTES.puzzle.depart.slice(); sauverPerso(); dessinerSol(); replacer();
+    });
 
     // Curseurs « Largeur de la piste » et « Échelle du robot »
     function curseur(id, cle, valeur, format, appliquer) {
@@ -505,15 +810,47 @@
     try { pisteMemo = localStorage.getItem('mbot1_piste') || 'ovale'; } catch (e) { /* navigation privee */ }
     chargerPiste(pisteMemo);
     choix.value = piste;
-    choix.addEventListener('change', () => chargerPiste(choix.value));
+    choix.addEventListener('change', () => { if (edition.actif && choix.value !== 'perso') sortirEdition(); chargerPiste(choix.value); });
     requestAnimationFrame(boucle);
 
     window.Simulateur = {
         lancer, arreter, chargerPiste, AIDES, ROUES, ARRET,
+        // « Ma piste » enregistree avec le programme (app.js) : null si une autre piste est choisie
+        exporterPiste: () => (piste === 'perso' ? { grille: copieGrille(perso.grille), depart: perso.depart.slice() } : null),
+        importerPiste(m) {
+            if (!m || !grilleValide(m.grille)) return false;
+            perso.grille = copieGrille(m.grille);
+            if (Array.isArray(m.depart) && m.depart.length === 3) perso.depart = m.depart.map(Number);
+            sauverPerso(); chargerPiste('perso'); choix.value = 'perso';
+            return true;
+        },
         enCours: () => !!execution,
         // pour les tests (console du navigateur) : etat du robot et des capteurs
         etat: () => ({ x: robot.x, y: robot.y, angle: robot.a * 180 / Math.PI, vitesseG: robot.rpmG / RPM_100 * 100, vitesseD: robot.rpmD / RPM_100 * 100,
                        distance: mesureUltrasons(), ligne: valeurLigne(), leds: ledsRobot.map(l => l.slice()), ports: Object.assign({}, sortiesPorts) }),
-        placer: (x, y, a) => Object.assign(robot, { x, y, a: a * Math.PI / 180 }),
+        placer: (x, y, a) => { Object.assign(robot, { x, y, a: a * Math.PI / 180 }); Object.assign(relief, { z: hauteur(x, y), tombe: false }); },
+        relief: () => Object.assign({}, relief),
+        // Pour la vue 3D (vue3d.js) : sol dessine, relief et etat du robot, en cm (x vers la droite, y vers le bas, z vers le haut).
+        vue3d: {
+            fond, LARGEUR, HAUTEUR, ECH, CORPS, ROUE_D, ENTRAXE, photo, PHOTO, LEDS_PHOTO,
+            version: () => versionSol,
+            piste: () => piste,
+            bascules: listeBascules,
+            fondSol: () => (avecPont ? fondDessous : fond),     // sol vu en 3D : sans les tabliers des ponts
+            fondPont: () => (avecPont ? fondDessus : fond),     // dessus des tabliers
+            ponts() {
+                const p = PISTES[piste], liste = [];
+                if (p && p.grille) p.grille().forEach((rangee, r) => rangee.forEach((cell, c) => {
+                    if (cell && DALLES[cell.type] && DALLES[cell.type].pont) liste.push({ c, r, rot: cell.rot || 0, h: DALLES[cell.type].h() });
+                }));
+                return liste;
+            },
+            PIVOT_BASCULE, DALLE,
+            hauteurFixe,
+            obstacles: () => obstacles,
+            leds: () => ledsRobot,
+            echelle: () => ECHELLE_ROBOT,
+            robot: () => ({ x: robot.x, y: robot.y, a: robot.a, z: relief.z, tangage: relief.tangage, tombe: relief.tombe }),
+        },
     };
 })();

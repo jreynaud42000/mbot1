@@ -336,7 +336,22 @@
     .ligne-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; margin-bottom: 6px; }
     .ligne-outils select { font-size: 12px; padding: 3px 4px; background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); border-radius: 4px; }
     #piste { width: 100%; display: block; border-radius: 4px; cursor: grab; touch-action: none; background: #fff; }
-    #piste.glisse { cursor: grabbing; }
+    #piste.glisse, #piste3d.glisse { cursor: grabbing; }
+    /* Vue 3D (vue3d.js) : a la place de la vue de dessus, meme format 4:3 */
+    #piste3d { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 4px; cursor: grab; touch-action: none; background: #dfe3e8; }
+    #piste[hidden], #piste3d[hidden] { display: none; }
+    #btn-vue3d.actif { border-color: var(--accent); }
+    /* Editeur de piste en dalles (comme le mBot2 : palette sous la piste) */
+    #editeur-piste { margin-top: 6px; }
+    #editeur-piste[hidden], #btn-editer-piste[hidden] { display: none; }
+    .barre-edition { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .petit-btn.choisi { border: 2px solid #ff5501; }
+    .btn-terminer { margin-left: auto; font-weight: 600; }
+    #palette-dalles { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: 5px; }
+    .vignette-dalle { width: 40px; height: 40px; padding: 0; margin: 0; border: 1px solid var(--bordure-chrome); border-radius: 4px; background: #fff; cursor: pointer; }
+    .vignette-dalle canvas { width: 100%; height: 100%; display: block; border-radius: 3px; }
+    .vignette-dalle.choisie { outline: 3px solid #ff5501; outline-offset: 1px; }
+    .vignette-dalle:focus-visible { outline: 3px solid #1c7ed6; outline-offset: 1px; }
     .aide-piste { font-size: 11px; color: var(--ec-doux); margin-top: 4px; }
     #mesures { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 4px; margin-top: 6px; font-size: 11.5px; }
     #mesures div { background: var(--fond-saisie); border: 1px solid var(--bordure-chrome); border-radius: 4px; padding: 3px 5px; }
@@ -597,10 +612,26 @@
             <b>Piste</b>
             <select id="choix-piste" aria-label="Piste du simulateur"></select>
             <button class="petit-btn" id="btn-replacer" title="Ramener le robot au départ">Replacer</button>
+            <button class="petit-btn" id="btn-editer-piste" title="Poser, remplacer, tourner ou retirer des dalles de 25 cm sur « Ma piste »">Modifier la piste</button>
+            <button class="petit-btn" id="btn-vue3d" title="Voir la piste et le robot en 3D (étages, rampes, bascule)">Vue 3D</button>
             <button class="petit-btn" id="btn-obstacle" title="Ajouter un obstacle au centre de la piste">+ Obstacle</button>
             <label title="Dessiner le faisceau des ultrasons et les capteurs de ligne"><input type="checkbox" id="voir-capteurs" checked> capteurs</label>
           </div>
           <canvas id="piste" width="800" height="600" aria-label="Piste du simulateur, vue de dessus"></canvas>
+          <canvas id="piste3d" hidden aria-label="Piste du simulateur en 3D"></canvas>
+          <!-- Editeur de « Ma piste » (simulateur.js) : outils et palette des dalles sous la piste -->
+          <div id="editeur-piste" hidden>
+            <div class="barre-edition">
+              <button class="petit-btn" id="outil-pivoter" title="Tourner d'un quart de tour la dalle choisie (clic droit sur une dalle posée : la tourner)">↻ Pivoter</button>
+              <button class="petit-btn" id="outil-gomme" aria-pressed="false" title="Retirer les dalles sur lesquelles on clique">Gomme</button>
+              <button class="petit-btn" id="outil-depart" title="Le robot partira de sa position actuelle (déplacez-le d'abord, après « Terminé »)">Départ ici</button>
+              <button class="petit-btn" id="outil-vide" title="Retirer toutes les dalles">Piste vide</button>
+              <button class="petit-btn" id="outil-concours" title="Repartir de la piste du concours">Copier le concours</button>
+              <button class="petit-btn btn-terminer" id="outil-terminer">Terminé</button>
+            </div>
+            <div id="palette-dalles" role="group" aria-label="Dalles à poser"></div>
+            <div class="aide-piste">Choisissez une dalle, puis cliquez une case : elle remplace celle qui s'y trouve. Clic droit sur une dalle posée : la tourner.</div>
+          </div>
           <div class="aide-piste">Glissez le robot ou un obstacle pour le déplacer ; molette sur le robot pour le faire pivoter ; double-clic sur un obstacle pour le retirer.</div>
           <!-- Memes reglages que les simulateurs micro:bit et mBot2 (simulateur.js) -->
           <div id="reglages-piste">
@@ -727,6 +758,7 @@
   <script src="app.js"></script>
   <!-- Modules : chacun garde ses noms pour lui (ils declarent tous deux « $ »), executes apres les scripts ci-dessus. -->
   <script type="module" src="bandeau.js"></script>
+  <script type="module" src="vue3d.js"></script>
   <script type="module" src="tuto.js"></script>
 </body>
 </html>

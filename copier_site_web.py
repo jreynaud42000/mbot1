@@ -10,7 +10,7 @@ import shutil
 
 DOSSIER = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(DOSSIER, "site_web")
-FICHIERS = ["index.html", "app.js", "bandeau.js", "blocs.js", "exemples_aide.js", "direct.js", "simulateur.js", "televersement.js", "tuto.js",
+FICHIERS = ["index.html", "app.js", "bandeau.js", "blocs.js", "exemples_aide.js", "direct.js", "simulateur.js", "vue3d.js", "televersement.js", "tuto.js",
             "logo.png", "logo_ts.png", "logo_ts_clair.png", "mbot1.png"]
 
 os.makedirs(SITE, exist_ok=True)

@@ -427,7 +427,8 @@
 
     function enregistrer() {
         majCode();
-        const etat = JSON.stringify({ nom: nomProgramme(), blocs: Blockly.serialization.workspaces.save(ws) });
+        // « Ma piste » (dalles) est enregistree avec le programme quand c'est la piste choisie
+        const etat = JSON.stringify({ nom: nomProgramme(), blocs: Blockly.serialization.workspaces.save(ws), piste: window.Simulateur.exporterPiste() });
         const contenu = codeArduino + '\n' + MARQUE + enBase64(etat) + '\n';
         const lien = document.createElement('a');
         lien.href = URL.createObjectURL(new Blob([contenu], { type: 'text/plain;charset=utf-8' }));
@@ -442,6 +443,7 @@
         finally { Blockly.Events.enable(); }
         for (const b of ws.getAllBlocks(false)) if (!b.isEnabled()) b.__griseAuto = true;   // grises par l'editeur avant l'enregistrement
         if (etat.nom) $('nom-fichier').value = etat.nom;
+        if (etat.piste) window.Simulateur.importerPiste(etat.piste);
         griserOrphelins(); majCode(); sauverAuto();
         const cadre = ws.getBlocksBoundingBox(), z = ws.getScale();   // coin haut gauche du programme visible, pres de la boite a outils
         ws.scroll(20 - cadre.left * z, 20 - cadre.top * z);

@@ -22,7 +22,7 @@ def dossier(source, cible, exclus=()):
             paires.append((chemin, os.path.normpath(os.path.join(cible, rel))))
     return paires
 
-PAGE = ['index.html', 'app.js', 'bandeau.js', 'blocs.js', 'exemples_aide.js', 'direct.js', 'simulateur.js',
+PAGE = ['index.html', 'app.js', 'bandeau.js', 'blocs.js', 'exemples_aide.js', 'direct.js', 'simulateur.js', 'vue3d.js',
         'televersement.js', 'tuto.js', 'logo.png', 'logo_ts.png', 'logo_ts_clair.png', 'mbot1.png']
 OUTILS_EXCLUS = ('telechargements', 'construction', 'arduino-cli.yaml',
                  os.path.join('arduino15', 'library_index.json'), os.path.join('arduino15', 'library_index.json.sig'),

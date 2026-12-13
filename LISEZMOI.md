@@ -54,6 +54,7 @@ et lancer l'exe depuis le dossier décompressé, jamais l'exe seul.
 | `exemples_aide.js` | un exemple par bloc (41 exemples, 55 blocs) pour « Aide sur ce bloc » : dessiné en blocs, code C++, bouton « Insérer l'exemple » (repris du mBot2) |
 | `app.js` | espace Blockly, boîte à outils et couleurs, thèmes Blockly, code C++, fichiers `.ino`, exemples, aide, console |
 | `simulateur.js` | robot 2D sur piste à l'échelle (200 × 150 cm), ultrasons, suiveur de ligne, LED, buzzer, bouton, télécommande |
+| `vue3d.js` | vue 3D de la piste et du robot (Three.js 0.160.0 embarqué dans `lib/three`, licence MIT), reprise du mBot2 |
 | `direct.js` | mode direct : même code que le simulateur, commandes envoyées au robot (protocole série Makeblock FF 55) |
 | `televersement.js` | lecture du `.hex`, téléversement STK500 (Optiboot) par Web Serial, console du robot |
 | `logo_ts_clair.png` | logo Technologie Services à texte blanc pour le bandeau bleu nuit (le contraste élevé garde `logo_ts.png` sur pastille blanche) |
@@ -67,6 +68,20 @@ et lancer l'exe depuis le dossier décompressé, jamais l'exe seul.
 
 Sur le site statique, il n'y a pas de serveur : blocs, simulateur, mode direct et « Enregistrer (.ino) » fonctionnent ;
 « Envoyer au robot » explique qu'il faut le serveur local.
+
+## Simulateur : pistes en dalles, relief et vue 3D (repris du mBot2, déc. 2026)
+
+- **Puzzle concours (dalles 25 cm)** : d'après le pack concours robotique de Technologie Services (réf. 277697), 8 × 6
+  dalles : boucle, zigzag, ligne discontinue, croisements en T et en X avec marques vertes, arrivée rouge, rampes, étages
+  à 6 et 12 cm, bascule (revient à sa position après le passage du robot) et pont avec passage dessous. Hauteurs
+  **estimées**, à mesurer sur le vrai pack (constantes en tête du bloc « Dalles » de `simulateur.js`).
+- **Relief** : ralentissement en montée, chute signalée si le robot quitte un étage par le côté. Le mBot1 n'a pas de
+  gyroscope : aucun bloc ne lit la pente. Ses 2 capteurs de ligne voient les marques vertes comme du sombre.
+- **« Modifier la piste »** (« Ma piste ») : grille de 8 × 6, palette de 20 dalles ; poser, pivoter (clic droit sur une
+  dalle posée), gomme, départ ici, piste vide, copie du concours. Gardée dans le navigateur et enregistrée avec le
+  programme (`.ino`) quand c'est la piste choisie.
+- **« Vue 3D »** (`vue3d.js`) : piste en relief, bascule, pont, obstacles, robot (photo, roues, 2 LED) ; caméra en orbite
+  à la souris. Three.js n'est chargé qu'au premier clic.
 
 ## Programme généré
 
