@@ -367,6 +367,50 @@
     #onglets-simu button:focus-visible { outline: 3px solid #ffb74d; outline-offset: -3px; }
     #onglets-simu svg { width: 16px; height: 16px; flex: 0 0 auto; }
     #vue-piste[hidden], #scene-cadre[hidden] { display: none; }
+    /* Exercices pas a pas (exercices.js) : fenetre de liste et panneau « Mission » deplacable */
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    #fenetre-exercices .fenetre { width: 560px; }
+    .ex-reglages { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 8px; }
+    .ex-reglages input[type="text"] { font: inherit; padding: 4px 8px; width: 150px; background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); border-radius: 4px; }
+    .ex-niv-titre { margin: 12px 0 4px; font-size: 13px; color: #ff8a3d; }
+    :root[data-theme="light"] .ex-niv-titre { color: #b33a00; }
+    .ex-liste { list-style: none; margin: 0; padding: 0; }
+    .ex-ligne { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; margin: 0; padding: 4px 8px;
+      background: none; border: 0; border-radius: 5px; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .ex-ligne:hover:not([disabled]) { background: rgba(127,127,127,.16); }
+    .ex-ligne:focus-visible { outline: 3px solid #ffb74d; outline-offset: -2px; }
+    .ex-ligne[disabled] { cursor: not-allowed; opacity: .6; }
+    .ex-type { font-size: 11px; padding: 1px 7px; border-radius: 8px; background: rgba(127,127,127,.2); margin-left: 4px; white-space: nowrap; }
+    .ex-etoiles, .ex-record { color: #f5b301; letter-spacing: 1px; }
+    :root[data-theme="light"] .ex-etoiles, :root[data-theme="light"] .ex-record { color: #a86b00; }
+    .ex-verrou { opacity: .8; }
+    #ex-progression { margin-right: auto; align-self: center; font-size: 12.5px; }
+    #ex-panneau { position: fixed; z-index: 4000; width: 340px; max-width: calc(100vw - 24px); max-height: calc(100vh - 80px); overflow: auto;
+      background: var(--ec-pan); color: var(--ec-pan-txt); border: var(--ec-pan-w) solid var(--ec-pan-bord); border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); font-size: 13px; }
+    #ex-panneau[hidden] { display: none; }
+    #ex-panneau .ex-entete { display: flex; align-items: center; gap: 4px; background: #1f2b6b; color: #fff; padding: 6px 8px 6px 12px; cursor: move; border-radius: 9px 9px 0 0; }
+    :root[data-contrast="high"] #ex-panneau .ex-entete { background: #000; border-bottom: 2px solid #fff; }
+    #ex-panneau .ex-titre { flex: 1; font-weight: 600; }
+    #ex-panneau .ex-entete button { background: none; border: 0; color: #fff; font-size: 15px; min-width: 28px; min-height: 28px; cursor: pointer; border-radius: 4px; }
+    #ex-panneau .ex-entete button:hover { background: rgba(255,255,255,.15); }
+    #ex-panneau.reduit .ex-corps { display: none; }
+    #ex-panneau .ex-corps { padding: 10px 12px 12px; line-height: 1.45; }
+    #ex-panneau .ex-niveau { font-size: 12px; color: var(--ec-doux); }
+    #ex-panneau .ex-consigne { margin: 6px 0 8px; }
+    #ex-panneau .ex-choix { border: 1px solid var(--bordure-chrome); border-radius: 6px; margin: 0 0 8px; padding: 6px 8px; display: grid; gap: 4px; }
+    #ex-panneau .ex-choix label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+    #ex-panneau .ex-choix input { margin: 3px 0 0; accent-color: #cf4400; }
+    #ex-panneau .ex-indices { margin: 0 0 8px; padding-left: 20px; background: rgba(245,179,1,.12); border-radius: 6px; padding: 6px 8px 6px 26px; }
+    #ex-panneau .ex-attente { margin: 0 0 6px; font-size: 12px; color: var(--ec-doux); }
+    #ex-panneau .ex-ok { margin: 4px 0 6px; color: #51cf66; font-weight: 600; }
+    #ex-panneau .ex-ko { margin: 4px 0 6px; color: #ff8787; }
+    :root[data-theme="light"] #ex-panneau .ex-ok { color: #2b8a3e; } :root[data-theme="light"] #ex-panneau .ex-ko { color: #c92a2a; }
+    #ex-panneau .ex-boutons { display: flex; flex-wrap: wrap; gap: 6px; }
+    #ex-panneau .ex-boutons button { font: inherit; font-size: 12.5px; min-height: 30px; padding: 4px 10px; margin: 0; border-radius: 4px; cursor: pointer;
+      background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); }
+    #ex-panneau .ex-boutons button:hover { border-color: var(--accent); }
+    #ex-panneau .ex-boutons .ex-primaire { background: #cf4400; border-color: #cf4400; color: #fff; font-weight: 600; }
+    #ex-panneau button:focus-visible { outline: 3px solid #ffb74d; outline-offset: 1px; }
     #scene-cadre { outline: none; }
     #scene-ecran { position: relative; border: 1px solid var(--ec-pan-bord); border-radius: 6px; overflow: hidden; line-height: 0; }
     #scene-cadre:focus-visible #scene-ecran { outline: 3px solid #ffb74d; outline-offset: 2px; }
@@ -598,6 +642,9 @@
         <div class="menu-titre">Extensions</div>
         <button id="ext-scene" role="menuitemcheckbox" aria-checked="false" title="Ajoute la catégorie de blocs « Scène » et l'onglet « Scène » de la simulation : des lutins à animer, comme dans Scratch">Scène à lutins (comme Scratch)</button>
         <div class="menu-trait"></div>
+        <div class="menu-titre">Apprendre</div>
+        <button id="fichier-exercices" title="Exercices progressifs (5e, 4e, 3e) avec indices, étoiles et progression enregistrée">Exercices pas à pas</button>
+        <div class="menu-trait"></div>
         <div class="menu-titre">Exemples</div>
         <button data-exemple="carre">Tracer un carré</button>
         <button data-exemple="obstacle">Éviter les obstacles</button>
@@ -820,6 +867,26 @@
     </div>
   </div>
 
+  <!-- Exercices pas a pas (exercices.js, exercices_mbot1.js) -->
+  <div class="voile" id="fenetre-exercices" role="dialog" aria-modal="true" aria-labelledby="ex-fenetre-titre">
+    <div class="fenetre">
+      <header id="ex-fenetre-titre">Exercices pas à pas</header>
+      <div class="contenu">
+        <div class="ex-reglages">
+          <label>Prénom <input type="text" id="ex-prenom" maxlength="30" autocomplete="off" spellcheck="false"></label>
+          <label title="Pour l'enseignant : tous les exercices s'ouvrent sans avoir fini les précédents"><input type="checkbox" id="ex-libre"> Tout ouvrir (enseignant)</label>
+        </div>
+        <div id="ex-niveaux"></div>
+      </div>
+      <footer>
+        <span id="ex-progression"></span>
+        <button class="btn-secondaire" id="ex-raz" title="Effacer la progression de ce prénom sur ce navigateur">Effacer</button>
+        <button class="btn-secondaire" id="ex-exporter" title="Télécharger la progression (fichier .json)">Exporter</button>
+        <button class="btn-principal" id="ex-fermer">Fermer</button>
+      </footer>
+    </div>
+  </div>
+
   <!-- Fenetre d'aide (aide sur un bloc, pages d'aide du menu) -->
   <div class="voile" id="aide-bloc" role="dialog" aria-modal="true" aria-labelledby="aide-titre">
     <div class="fenetre">
@@ -851,6 +918,8 @@
   <script src="televersement.js"></script>
   <script src="direct.js"></script>
   <script src="app.js"></script>
+  <script src="exercices_mbot1.js"></script>
+  <script src="exercices.js"></script>
   <!-- Modules : chacun garde ses noms pour lui (ils declarent tous deux « $ »), executes apres les scripts ci-dessus. -->
   <script type="module" src="bandeau.js"></script>
   <script type="module" src="vue3d.js"></script>

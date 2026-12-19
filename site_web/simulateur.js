@@ -878,7 +878,8 @@
         },
         enCours: () => !!execution,
         // pour les tests (console du navigateur) : etat du robot et des capteurs
-        etat: () => ({ x: robot.x, y: robot.y, angle: robot.a * 180 / Math.PI, vitesseG: robot.rpmG / RPM_100 * 100, vitesseD: robot.rpmD / RPM_100 * 100,
+        // t : temps de simulation (s), utilise par les exercices pas a pas (exercices.js)
+        etat: () => ({ t: horloge.t, x: robot.x, y: robot.y, angle: robot.a * 180 / Math.PI, vitesseG: robot.rpmG / RPM_100 * 100, vitesseD: robot.rpmD / RPM_100 * 100,
                        distance: mesureUltrasons(), ligne: valeurLigne(), leds: ledsRobot.map(l => l.slice()), ports: Object.assign({}, sortiesPorts) }),
         placer: (x, y, a) => { Object.assign(robot, { x, y, a: a * Math.PI / 180 }); Object.assign(relief, { z: hauteur(x, y), tombe: false }); },
         relief: () => Object.assign({}, relief),

@@ -55,6 +55,7 @@ et lancer l'exe depuis le dossier décompressé, jamais l'exe seul.
 | `exemples_aide.js` | un exemple par bloc (41 exemples, 55 blocs) pour « Aide sur ce bloc » : dessiné en blocs, code C++, bouton « Insérer l'exemple » (repris du mBot2) |
 | `app.js` | espace Blockly, boîte à outils et couleurs, thèmes Blockly, code C++, fichiers `.ino`, exemples, aide, console |
 | `simulateur.js` | robot 2D sur piste à l'échelle (200 × 150 cm), ultrasons, suiveur de ligne, LED, buzzer, bouton, télécommande |
+| `exercices.js`, `exercices_mbot1.js` | exercices pas à pas : moteur (repris du mBot2) et les 17 exercices du mBot1 |
 | `scene.js` | extension « Scène » : scène à lutins comme Scratch (TS-Bot, 6 lutins, 5 arrière-plans), reprise de l'éditeur Maqueen |
 | `vue3d.js` | vue 3D de la piste et du robot (Three.js 0.160.0 embarqué dans `lib/three`, licence MIT), reprise du mBot2 |
 | `direct.js` | mode direct : même code que le simulateur, commandes envoyées au robot (protocole série Makeblock FF 55) |
@@ -112,6 +113,23 @@ Sur le site statique, il n'y a pas de serveur : blocs, simulateur, mode direct e
   change sa position de départ (gardée par le navigateur). Les programmes sans bloc « Scène » ne sont pas ralentis.
 - Vérifié dans l'aperçu : TS-Bot rebondit (~115 px/s), arrière-plan, bulle, clic sur la Balle (programme lancé, costume
   changé), retour à la piste, désactivation. Non vérifié : mode direct avec la scène sur le vrai robot.
+
+## Exercices pas à pas (19/12/2026, repris du mBot2 à la demande de l'utilisateur)
+
+- **Entrée** : Fichier > Apprendre > « Exercices pas à pas ». Fenêtre de liste : prénom seul (RGPD), « Tout ouvrir
+  (enseignant) », niveaux 5e / 4e / 3e, étoiles, cadenas (un exercice s'ouvre quand le précédent est réussi), progression,
+  Effacer / Exporter (.json). Panneau « Mission » déplaçable : consigne, 3 indices, solution, Recommencer, Liste, Suivant.
+  Étoiles : 3 sans aide, une de moins par indice ou mauvaise réponse, 1 si la solution a été vue. Progression gardée par
+  le navigateur (`mbot1_exercices_v1`).
+- **17 exercices** (projet d'aménagement des programmes de technologie du cycle 4, CSP juin 2025), mêmes thèmes que le
+  mBot2, adaptés au mBot1 : virages réglés par la durée (pas d'encodeurs), départ par « attendre jusqu'à (bouton de la
+  carte) » (pas d'événement bouton), plus petite mesure avec une variable (pas de listes), console au lieu de l'écran,
+  télécommande au lieu du joystick (3.3), « Du bloc au C++ » (3.4), livreur qui s'arrête sur la ligne de la piste
+  « Zone » (pas de capteur de couleur, 3.5).
+- **Vérifications** : règles sur les blocs, question à choix, ou observation du simulateur (`Simulateur.etat()`, qui
+  donne maintenant aussi `t`, le temps de simulation) : carré revenu au départ, ovale suivi 15 s, arrêt sur la ligne.
+- Vérifié dans l'aperçu : les 17 exercices s'ouvrent sur leur piste ; pour les 14 à règle, blocs de départ refusés et
+  solution acceptée ; 5.5, 4.4 et 3.5 validés en simulation avec la solution, refusés avec les blocs de départ (5.5, 4.4).
 
 ## Programme généré
 
