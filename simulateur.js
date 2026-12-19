@@ -54,8 +54,11 @@
                               p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
         }
     }
+    // Fond creme papier, comme le vrai pack de dalles (maquette C, dec. 2026, reprise de l'editeur Maqueen). Les capteurs
+    // le lisent comme du blanc (luminance ≈ 0,93 ; seuil de la ligne : 0,5).
+    const FOND_PISTE = '#f2eee5';
     function quadrillage(ctx) {
-        ctx.strokeStyle = '#ececec'; ctx.lineWidth = 0.15;
+        ctx.strokeStyle = '#e6e1d6'; ctx.lineWidth = 0.15;
         for (let x = 10; x < LARGEUR; x += 10) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, HAUTEUR); ctx.stroke(); }
         for (let y = 10; y < HAUTEUR; y += 10) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LARGEUR, y); ctx.stroke(); }
     }
@@ -127,7 +130,7 @@
         const c = cv.getContext('2d');
         modeSol = mode;
         c.setTransform(1, 0, 0, 1, 0, 0);
-        c.fillStyle = '#ffffff'; c.fillRect(0, 0, cv.width, cv.height);
+        c.fillStyle = FOND_PISTE; c.fillRect(0, 0, cv.width, cv.height);
         c.setTransform(ECH, 0, 0, ECH, 0, 0);
         PISTES[piste].dessin(c);
         modeSol = 'affichage';
@@ -214,14 +217,17 @@
     // Hauteurs ESTIMEES (la fiche du pack ne les donne pas) : etage 1 a 6 cm, etage 2 a 12 cm, pentes d'une dalle
     // (6 cm de denivele, environ 13°), bascule pivotant a 3 cm du sol. A corriger ici apres mesure du vrai pack.
     const DALLE = 25, COLONNES = LARGEUR / DALLE, RANGEES = HAUTEUR / DALLE, PIVOT_BASCULE = 3;
-    const GRIS = { pente: '#f4f5f7', etage1: '#eceef1', etage2: '#e2e5e9', bascule: '#f1f3f5' };
+    // Relief en gris bien distincts du fond (visible en 3D) mais tres loin du noir : les capteurs ne le prennent jamais
+    // pour la ligne (luminance de l'etage 2 ≈ 0,70 ; seuil 0,5). Memes teintes que l'editeur Maqueen (dec. 2026).
+    const GRIS = { pente: '#d5dae0', etage1: '#c3c9d1', etage2: '#adb4be', bascule: '#cfd5dc' };
+    const JOINT = '#d6cfc0', SOCLE = '#ddd6c8';
     const trait = (c, ...pts) => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const [x, y] of pts.slice(1)) c.lineTo(x, y); c.stroke(); };
     const droite = c => trait(c, [0, 12.5], [25, 12.5]);
     const virage = c => { c.beginPath(); c.arc(0, 25, 12.5, -Math.PI / 2, 0); c.stroke(); };
     const brancheT = c => { droite(c); trait(c, [12.5, 12.5], [12.5, 25]); };
     const brancheX = c => { droite(c); trait(c, [12.5, 0], [12.5, 25]); };
     const vert = (c, x, y) => { c.fillStyle = '#2f9e44'; c.fillRect(x, y, 3, 3); };
-    const legende = (c, t) => { c.fillStyle = '#9aa1a8'; c.font = '3px "Segoe UI", Arial, sans-serif'; c.textAlign = 'center'; c.fillText(t, 12.5, 5); };
+    const legende = (c, t) => { c.fillStyle = '#7c848e'; c.font = '3px "Segoe UI", Arial, sans-serif'; c.textAlign = 'center'; c.fillText(t, 12.5, 5); };
     const DALLES = {
         droite: { nom: 'Ligne droite', dessin: droite },
         virage: { nom: 'Virage courbe', dessin: virage },
@@ -246,7 +252,7 @@
         etage2_virage: { nom: 'Étage 2, virage', fond: GRIS.etage2, h: () => 12, dessin: c => { legende(c, 'étage 2'); virage(c); } },
         bascule: { nom: 'Bascule', fond: GRIS.bascule, bascule: true, dessin: c => {
             legende(c, 'bascule'); droite(c);
-            c.save(); c.strokeStyle = '#c3c8ce'; c.lineWidth = 0.4; c.setLineDash([1.5, 1.5]); trait(c, [12.5, 0], [12.5, 25]); c.restore();
+            c.save(); c.strokeStyle = '#8a929c'; c.lineWidth = 0.4; c.setLineDash([1.5, 1.5]); trait(c, [12.5, 0], [12.5, 25]); c.restore();
         } },
     };
     /** Une dalle dans son repere de 25 x 25 cm, tournee de cell.rot quarts de tour. */
@@ -269,14 +275,51 @@
         d.dessin(c);
         c.restore();
     }
+    // ---------- Joints en puzzle (maquette C, dec. 2026, repris de l'editeur Maqueen) ----------
+    // Comme le vrai pack : deux tenons par bord de dalle, a 5,5 cm et 19,5 cm du coin, donc toujours a cote de la ligne
+    // (qui entre au milieu du bord, 12,5 cm). Sens alterne d'un tenon a l'autre. Sur le pourtour, les tenons sont des
+    // encoches remplies de la couleur de la table (SOCLE).
+    const TENONS = [5.5, 19.5], R_TENON = 1.6;
+    /** Ajoute au chemin courant un tenon centre en (x, y) sur un bord dirige selon (ux, uy), saillant du cote s (+1/-1). */
+    function tenon(c, x, y, ux, uy, s) {
+        const nx = -uy * s, ny = ux * s, r = R_TENON;
+        const P = (a, b) => [x + ux * a + nx * b, y + uy * a + ny * b];
+        c.lineTo(...P(-r, 0));
+        c.bezierCurveTo(...P(-r * 0.3, r * 0.3), ...P(-r * 1.5, r * 1.9), ...P(0, r * 1.9));
+        c.bezierCurveTo(...P(r * 1.5, r * 1.9), ...P(r * 0.3, r * 0.3), ...P(r, 0));
+    }
+    /** Bord droit de (x0, y0) sur une longueur L, avec ses tenons ; sens(i) donne le cote de chaque tenon. */
+    function bordPuzzle(c, x0, y0, ux, uy, L, sens) {
+        c.moveTo(x0, y0);
+        let i = 0;
+        for (let a = 0; a < L; a += DALLE) for (const f of TENONS) { tenon(c, x0 + ux * (a + f), y0 + uy * (a + f), ux, uy, sens(i)); i++; }
+        c.lineTo(x0 + ux * L, y0 + uy * L);
+    }
+    function jointsPuzzle(c) {
+        c.save();
+        // « darken » : le joint fonce le fond et les rampes mais laisse la ligne noire intacte (lecture des capteurs).
+        c.globalCompositeOperation = 'darken';
+        c.strokeStyle = JOINT; c.lineWidth = 0.35; c.lineJoin = 'round'; c.setLineDash([]);
+        let k = 0;
+        for (let x = DALLE; x < LARGEUR; x += DALLE, k++) { c.beginPath(); bordPuzzle(c, x, 0, 0, 1, HAUTEUR, i => ((i + k) % 2 ? 1 : -1)); c.stroke(); }
+        for (let y = DALLE; y < HAUTEUR; y += DALLE, k++) { c.beginPath(); bordPuzzle(c, 0, y, 1, 0, LARGEUR, i => ((i + k) % 2 ? 1 : -1)); c.stroke(); }
+        // Pourtour : encoches tournees vers l'interieur, remplies de la couleur de la table.
+        c.fillStyle = SOCLE;
+        const pourtour = [[0, 0, 1, 0, LARGEUR], [LARGEUR, 0, 0, 1, HAUTEUR], [LARGEUR, HAUTEUR, -1, 0, LARGEUR], [0, HAUTEUR, 0, -1, HAUTEUR]];
+        for (const [x0, y0, ux, uy, L] of pourtour) {
+            for (let a = 0; a < L; a += DALLE) for (const f of TENONS) {
+                const x = x0 + ux * (a + f), y = y0 + uy * (a + f);
+                c.beginPath(); c.moveTo(x - ux * R_TENON, y - uy * R_TENON); tenon(c, x, y, ux, uy, 1); c.closePath(); c.fill(); c.stroke();
+            }
+        }
+        c.restore();
+    }
     function dessinerGrille(c, grille) {
-        c.strokeStyle = '#dcdfe3'; c.lineWidth = 0.25;   // joints des dalles
-        for (let x = DALLE; x < LARGEUR; x += DALLE) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, HAUTEUR); c.stroke(); }
-        for (let y = DALLE; y < HAUTEUR; y += DALLE) { c.beginPath(); c.moveTo(0, y); c.lineTo(LARGEUR, y); c.stroke(); }
         grille.forEach((rangee, r) => rangee.forEach((cell, col) => {
             if (!cell) return;
             c.save(); c.translate(col * DALLE, r * DALLE); dessinerDalle(c, cell); c.restore();
         }));
+        jointsPuzzle(c);
     }
     const grilleVide = () => Array.from({ length: RANGEES }, () => Array(COLONNES).fill(null));
     const copieGrille = g => g.map(rangee => rangee.map(cell => (cell ? { type: cell.type, rot: cell.rot || 0 } : null)));
@@ -723,7 +766,7 @@
             const cv = document.createElement('canvas');
             cv.width = cv.height = 50;
             const c = cv.getContext('2d');
-            c.scale(2, 2); c.fillStyle = '#fff'; c.fillRect(0, 0, DALLE, DALLE);
+            c.scale(2, 2); c.fillStyle = FOND_PISTE; c.fillRect(0, 0, DALLE, DALLE);
             dessinerDalle(c, { type: cle, rot: edition.rot });
             b.appendChild(cv);
             b.addEventListener('click', () => { edition.type = cle; edition.gomme = false; vignettes(); });
@@ -748,7 +791,7 @@
             const [c, r] = edition.survol;
             ctx.translate(c * DALLE, r * DALLE);
             if (edition.gomme) { ctx.fillStyle = 'rgba(224, 49, 49, 0.25)'; ctx.fillRect(0, 0, DALLE, DALLE); }
-            else { ctx.globalAlpha = 0.55; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, DALLE, DALLE); dessinerDalle(ctx, { type: edition.type, rot: edition.rot }); ctx.globalAlpha = 1; }
+            else { ctx.globalAlpha = 0.55; ctx.fillStyle = FOND_PISTE; ctx.fillRect(0, 0, DALLE, DALLE); dessinerDalle(ctx, { type: edition.type, rot: edition.rot }); ctx.globalAlpha = 1; }
             ctx.strokeStyle = '#ff5501'; ctx.lineWidth = 0.6; ctx.strokeRect(0, 0, DALLE, DALLE);
         }
         ctx.restore();

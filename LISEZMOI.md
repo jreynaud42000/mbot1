@@ -84,6 +84,19 @@ Sur le site statique, il n'y a pas de serveur : blocs, simulateur, mode direct e
 - **« Vue 3D »** (`vue3d.js`) : piste en relief, bascule, pont, obstacles, robot (photo, roues, 2 LED) ; caméra en orbite
   à la souris. Three.js n'est chargé qu'au premier clic.
 
+## Mise à jour du simulateur (19/12/2026, reprise de l'éditeur Maqueen)
+
+- **Piste façon vrai pack** (maquette C) : fond crème papier (#f2eee5), relief en gris plus marqués, joints des dalles
+  en puzzle (deux tenons par bord, à côté de la ligne ; encoches sur le pourtour), dessinés en « darken » pour ne jamais
+  couper la ligne. Vérifié : les capteurs de ligne ne prennent ni le fond, ni les joints, ni le relief pour la ligne.
+- **Robot 3D réaliste** (maquette A) : photo plaquée sur le dessus d'un châssis en aluminium bleu, capteur à ultrasons,
+  pneus à crampons, roulette, LED qui brillent ; matériaux physiques, reflets (environnement en dégradé), contre-jour bleuté.
+- **Déplacement 3D lissé** : le robot dessiné rejoint la position calculée en ~0,1 s et ses roues tournent ; sans lissage
+  si le système demande moins d'animations. La simulation et les capteurs ne changent pas. Vue 3D pilotable au clavier
+  (flèches, + et -).
+- **Sélecteur de piste lisible** : libellé « Piste », icône, texte 14 px, cadre orange, 44 px de haut.
+- L'exe `dist/Mbot1Easybloc_V1.0` date du 13/12/2026 : il ne contient pas encore ces changements.
+
 ## Programme généré
 
 ```cpp
