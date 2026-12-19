@@ -110,9 +110,165 @@
           tooltip: 'Envoie un texte à l\'ordinateur par le câble USB (console, bouton « Écouter le robot »). Utile pour lire des mesures.' }),
     ]);
 
+    // ==========================================
+    // 1 bis. SCENE A LUTINS (extension « Scène », scene.js ; dec. 2026, demande de l'utilisateur)
+    // ==========================================
+    // Repris de l'editeur Maqueen (memes 23 blocs, memes lutins). Simulateur et mode direct seulement : le robot n'a pas
+    // d'ecran, le C++ les ignore (un commentaire le signale). Les menus de lutins viennent de scene.js (EB_scene).
+    const COULEUR_SCENE = '#2563EB';
+    const SCENE = () => window.EB_scene || { LUTINS: [{ id: 'TSBot', nom: 'TS-Bot', x: 0, y: 0, r: 45, costumes: [0, 0] }], FONDS: [{ id: 'Prairie', nom: 'Prairie' }], TOUCHES: [['espace', ' ']], idTouche: k => k, lutinChoisi: () => 'TSBot' };
+    const menuLutin = () => new Blockly.FieldDropdown(() => SCENE().LUTINS.map(l => [l.nom, l.id]));
+    const menuAutre = (bord) => new Blockly.FieldDropdown(() => (bord ? [['le bord', 'bord']] : []).concat(SCENE().LUTINS.map(l => [l.nom, l.id])));
+    const menuTouche = () => new Blockly.FieldDropdown(() => SCENE().TOUCHES.map(([nom, k]) => [nom, SCENE().idTouche(k)]));
+    const SIMU_SEULEMENT = ' Simulation seulement : le robot n\'a pas d\'écran, ce bloc n\'y fait rien.';
+    const BLOCS_SCENE = [];
+    /** Bloc de la scene : « [lutin] texte… », le lutin choisi sur la scene par defaut. */
+    function blocScene(type, construire, tooltip, opts) {
+        opts = opts || {};
+        BLOCS_SCENE.push(type);
+        Blockly.Blocks[type] = { init: function () {
+            construire.call(this);
+            if (this.getField('LUTIN')) { const choisi = SCENE().lutinChoisi(); if (SCENE().LUTINS.some(l => l.id === choisi)) this.setFieldValue(choisi, 'LUTIN'); }
+            this.setInputsInline(true);
+            if (opts.sortie) this.setOutput(true, opts.sortie);
+            else if (opts.chapeau) this.setNextStatement(true, null);
+            else { this.setPreviousStatement(true, null); this.setNextStatement(true, null); }
+            this.setColour(COULEUR_SCENE);
+            this.setTooltip(tooltip + SIMU_SEULEMENT);
+        } };
+    }
+    // --- Mouvement
+    blocScene('scene_avancer', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('N').setCheck('Number').appendField('avancer de');
+        this.appendDummyInput().appendField('pas');
+    }, 'Avance le lutin dans sa direction (90 = vers la droite, 0 = vers le haut).');
+    blocScene('scene_tourner', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('tourner')
+            .appendField(new Blockly.FieldDropdown([['↻ à droite', '1'], ['↺ à gauche', '-1']]), 'SENS');
+        this.appendValueInput('N').setCheck('Number').appendField('de');
+        this.appendDummyInput().appendField('degrés');
+    }, 'Fait tourner le lutin sur lui-même.');
+    blocScene('scene_aller_xy', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('X').setCheck('Number').appendField('aller à x :');
+        this.appendValueInput('Y').setCheck('Number').appendField('y :');
+    }, 'Place le lutin au point (x ; y) : x de -240 à 240, y de -180 à 180, le centre de la scène est (0 ; 0).');
+    blocScene('scene_aller_vers', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('aller à')
+            .appendField(new Blockly.FieldDropdown(() => [['position aléatoire', '_aleatoire'], ['centre de la scène', '_centre']]
+                .concat(SCENE().LUTINS.map(l => [l.nom, l.id]))), 'CIBLE');
+    }, 'Place le lutin au hasard sur la scène, au centre, ou sur un autre lutin.');
+    blocScene('scene_glisser', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('S').setCheck('Number').appendField('glisser en');
+        this.appendValueInput('X').setCheck('Number').appendField('s à x :');
+        this.appendValueInput('Y').setCheck('Number').appendField('y :');
+    }, 'Déplace le lutin en douceur jusqu\'au point (x ; y), en autant de secondes.');
+    blocScene('scene_orienter', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('D').setCheck('Number').appendField('s\'orienter à');
+    }, 'Direction du lutin en degrés : 90 = droite, -90 = gauche, 0 = haut, 180 = bas.');
+    blocScene('scene_orienter_vers', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('s\'orienter vers').appendField(menuAutre(false), 'AUTRE');
+    }, 'Tourne le lutin vers un autre lutin.');
+    blocScene('scene_ajouter_xy', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('N').setCheck('Number').appendField('ajouter');
+        this.appendDummyInput().appendField('à').appendField(new Blockly.FieldDropdown([['x', 'x'], ['y', 'y']]), 'AXE');
+    }, 'Déplace le lutin horizontalement (x) ou verticalement (y). Un nombre négatif va à gauche ou vers le bas.');
+    blocScene('scene_mettre_xy', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('mettre')
+            .appendField(new Blockly.FieldDropdown([['x', 'x'], ['y', 'y']]), 'AXE');
+        this.appendValueInput('N').setCheck('Number').appendField('à');
+    }, 'Change seulement x ou seulement y.');
+    blocScene('scene_rebondir', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('rebondir si le bord est atteint');
+    }, 'Si le lutin touche un bord de la scène, il repart dans l\'autre sens. À mettre dans « répéter indéfiniment » après « avancer ».');
+    blocScene('scene_valeur', function () {
+        this.appendDummyInput().appendField(new Blockly.FieldDropdown([['abscisse x', 'x'], ['ordonnée y', 'y'], ['direction', 'direction'], ['taille', 'taille']]), 'VALEUR')
+            .appendField('de').appendField(menuLutin(), 'LUTIN');
+    }, 'Position, direction ou taille (en %) du lutin.', { sortie: 'Number' });
+    // --- Apparence
+    const menuDire = () => new Blockly.FieldDropdown([['dire', 'dire'], ['penser', 'penser']]);
+    blocScene('scene_dire', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField(menuDire(), 'MODE');
+        this.appendValueInput('TEXTE');
+    }, 'Affiche une bulle au-dessus du lutin, jusqu\'à la prochaine bulle. Un texte vide efface la bulle.');
+    blocScene('scene_dire_duree', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField(menuDire(), 'MODE');
+        this.appendValueInput('TEXTE');
+        this.appendValueInput('S').setCheck('Number').appendField('pendant');
+        this.appendDummyInput().appendField('secondes');
+    }, 'Affiche une bulle au-dessus du lutin pendant quelques secondes ; le programme attend la fin.');
+    // Costumes du lutin choisi dans le bloc : deux pour la plupart des lutins, 22 nommes pour TS-Bot.
+    const optionsCostumes = idLutin => {
+        const l = SCENE().LUTINS.find(x => x.id === idLutin) || SCENE().LUTINS[0];
+        return [['le costume suivant', '0']].concat((l.costumes || [0, 0]).map((c, i) =>
+            [l.nomsCostumes ? 'le costume ' + (i + 1) + ' : ' + l.nomsCostumes[i] : 'le costume ' + (i + 1), String(i + 1)]));
+    };
+    blocScene('scene_costume', function () {
+        const bloc = this;
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('basculer sur')
+            .appendField(new Blockly.FieldDropdown(function () {
+                const b = (this && this.getSourceBlock && this.getSourceBlock()) || bloc;
+                return optionsCostumes(b && b.getFieldValue('LUTIN'));
+            }), 'COSTUME');
+        // Lutin change : un costume qu'il n'a pas (n° 15 pour la Balle) revient au « costume suivant ».
+        this.getField('LUTIN').setValidator(function (id) {
+            const l = SCENE().LUTINS.find(x => x.id === id);
+            if (l && Number(bloc.getFieldValue('COSTUME')) > l.costumes.length) setTimeout(() => bloc.setFieldValue('0', 'COSTUME'));
+            return id;
+        });
+    }, 'Change le dessin du lutin. TS-Bot a 22 costumes (neutre, marche, course, saut, émotions, en clair et en sombre) ; les autres lutins en ont deux. « Le costume suivant » passe au costume d\'après, puis revient au premier : les alterner donne l\'impression qu\'il marche, nage ou vole.');
+    blocScene('scene_fond', function () {
+        this.appendDummyInput().appendField('basculer sur l\'arrière-plan')
+            .appendField(new Blockly.FieldDropdown(() => SCENE().FONDS.map(f => [f.nom, f.id])), 'FOND');
+    }, 'Change le décor de la scène.');
+    blocScene('scene_taille_ajouter', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('N').setCheck('Number').appendField('ajouter');
+        this.appendDummyInput().appendField('à la taille');
+    }, 'Agrandit (nombre positif) ou rapetisse (négatif) le lutin. Taille de 10 à 300 %.');
+    blocScene('scene_taille_mettre', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN');
+        this.appendValueInput('N').setCheck('Number').appendField('mettre la taille à');
+        this.appendDummyInput().appendField('%');
+    }, 'Taille du lutin en pour cent : 100 = taille normale, de 10 à 300.');
+    blocScene('scene_montrer', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN')
+            .appendField(new Blockly.FieldDropdown([['montrer', 'true'], ['cacher', 'false']]), 'ACTION');
+    }, 'Fait apparaître ou disparaître le lutin. Un lutin caché ne touche rien.');
+    // --- Evenements (chapeaux, comme « quand le programme démarre » : les blocs se placent dessous)
+    blocScene('scene_quand_clic', function () {
+        this.appendDummyInput().appendField('quand le lutin').appendField(menuLutin(), 'LUTIN').appendField('est cliqué');
+    }, 'Les blocs placés dessous s\'exécutent à chaque clic sur ce lutin, dans la scène. Programme arrêté : le clic le lance.', { chapeau: true });
+    blocScene('scene_quand_touche', function () {
+        this.appendDummyInput().appendField('quand la touche').appendField(menuTouche(), 'TOUCHE').appendField('est pressée');
+    }, 'Les blocs placés dessous s\'exécutent quand on appuie sur cette touche du clavier. Cliquez d\'abord sur la scène pour qu\'elle reçoive le clavier.', { chapeau: true });
+    blocScene('scene_quand_contact', function () {
+        this.appendDummyInput().appendField('quand le lutin').appendField(menuLutin(), 'LUTIN').appendField('touche').appendField(menuAutre(true), 'AUTRE');
+    }, 'Les blocs placés dessous s\'exécutent une fois au moment où le lutin touche le bord de la scène ou un autre lutin.', { chapeau: true });
+    // --- Capteurs
+    blocScene('scene_touche_bool', function () {
+        this.appendDummyInput().appendField(menuLutin(), 'LUTIN').appendField('touche').appendField(menuAutre(true), 'AUTRE').appendField('?');
+    }, 'Vrai si le lutin touche le bord de la scène ou l\'autre lutin.', { sortie: 'Boolean' });
+    blocScene('scene_touche_pressee', function () {
+        this.appendDummyInput().appendField('touche').appendField(menuTouche(), 'TOUCHE').appendField('pressée ?');
+    }, 'Vrai tant que cette touche du clavier est enfoncée (la scène doit avoir été cliquée).', { sortie: 'Boolean' });
+    const CHAPEAUX_SCENE = ['scene_quand_clic', 'scene_quand_touche', 'scene_quand_contact'];
+
+    /** Lutins nommes par les blocs du programme : ce sont eux que la scene montre (scene.js). */
+    function lutinsDuProgramme(ws) {
+        const ids = [];
+        ws.getAllBlocks(false).filter(b => b.type.startsWith('scene_') && !b.isInsertionMarker())
+            .forEach(b => ['LUTIN', 'AUTRE', 'CIBLE'].forEach(c => { const v = b.getField(c) && b.getFieldValue(c); if (v) ids.push(v); }));
+        return ids;
+    }
+
     // Bloc « chapeau » : debut du programme. Forme arrondie posee dans init : la cle JSON « style: {hat} » de
     // Blockly 10 n'agit que sur le PREMIER bloc cree (jsonInit efface alors l'objet partage).
-    const CHAPEAUX = ['mb_demarrage'];
+    const CHAPEAUX = ['mb_demarrage'].concat(CHAPEAUX_SCENE);
     for (const type of CHAPEAUX) {
         const init = Blockly.Blocks[type].init;
         Blockly.Blocks[type].init = function () { init.call(this); this.hat = 'cap'; };
@@ -182,6 +338,14 @@
 
     const F = A.forBlock;
     F['mb_demarrage'] = () => '';   // le corps est place dans setup() par genererArduino
+    // Blocs « Scène » : rien sur le robot (pas d'ecran) ; un commentaire le signale dans le code. Les chapeaux de la scene
+    // ne sont jamais compiles (genererArduino ne garde que « quand le programme démarre »).
+    for (const type of BLOCS_SCENE) {
+        F[type] = CHAPEAUX_SCENE.includes(type) ? () => ''
+            : type === 'scene_touche_bool' || type === 'scene_touche_pressee' ? () => ['false', A.ORDER_ATOMIC]
+            : type === 'scene_valeur' ? () => ['0', A.ORDER_ATOMIC]
+            : () => '// bloc Scène : simulation seulement (le robot n\'a pas d\'écran)\n';
+    }
 
     F['mb_attendre'] = b => '_delay(' + v(b, 'S') + ');\n';
     F['mb_attendre_jusqua'] = b => 'while (!(' + v(b, 'COND', 'false') + ')) {\n' + I() + '_loop();\n}\n';
@@ -526,6 +690,37 @@
     G['procedures_callreturn'] = b => r(appelSimu(b));
     G['procedures_ifreturn'] = b => 'if (R.vrai(' + sv(b, 'CONDITION', 'false') + ')) return' + (b.hasReturnValue_ ? ' ' + sv(b, 'VALUE', '0') : '') + ';\n';
 
+    // --- Scene a lutins (scene.js) : R.scene est le pilote de la scene, cree a chaque lancement.
+    const lutinJs = b => 'R.scene.l(' + q(b, 'LUTIN') + ')';
+    const nbr = (b, nom, defaut) => 'Number(' + sv(b, nom, defaut) + ')';
+    G['scene_avancer'] = b => lutinJs(b) + '.avancer(' + nbr(b, 'N', '10') + ');\n';
+    G['scene_tourner'] = b => lutinJs(b) + '.tourner(' + (b.getFieldValue('SENS') === '-1' ? '-' : '') + nbr(b, 'N', '15') + ');\n';
+    G['scene_aller_xy'] = b => lutinJs(b) + '.aller(' + nbr(b, 'X', '0') + ', ' + nbr(b, 'Y', '0') + ');\n';
+    G['scene_aller_vers'] = b => lutinJs(b) + '.allerVers(' + q(b, 'CIBLE') + ');\n';
+    G['scene_glisser'] = b => 'await ' + lutinJs(b) + '.glisser(' + nbr(b, 'S', '1') + ', ' + nbr(b, 'X', '0') + ', ' + nbr(b, 'Y', '0') + ');\n';
+    G['scene_orienter'] = b => lutinJs(b) + '.orienter(' + nbr(b, 'D', '90') + ');\n';
+    G['scene_orienter_vers'] = b => lutinJs(b) + '.orienterVers(' + q(b, 'AUTRE') + ');\n';
+    G['scene_ajouter_xy'] = b => lutinJs(b) + '.ajouter(' + q(b, 'AXE') + ', ' + nbr(b, 'N', '10') + ');\n';
+    G['scene_mettre_xy'] = b => lutinJs(b) + '.mettre(' + q(b, 'AXE') + ', ' + nbr(b, 'N', '0') + ');\n';
+    G['scene_rebondir'] = b => lutinJs(b) + '.rebondir();\n';
+    G['scene_valeur'] = b => r('Math.round(' + lutinJs(b) + '.' + b.getFieldValue('VALEUR') + ')');
+    G['scene_dire'] = b => lutinJs(b) + '.dire(R.texte(' + sv(b, 'TEXTE', '""') + '), ' + q(b, 'MODE') + ');\n';
+    G['scene_dire_duree'] = b => 'await ' + lutinJs(b) + '.direPendant(R.texte(' + sv(b, 'TEXTE', '""') + '), ' + q(b, 'MODE') + ', ' + nbr(b, 'S', '2') + ');\n';
+    G['scene_costume'] = b => lutinJs(b) + '.changerCostume(' + Number(b.getFieldValue('COSTUME')) + ');\n';
+    G['scene_fond'] = b => 'R.scene.fond(' + q(b, 'FOND') + ');\n';
+    G['scene_taille_ajouter'] = b => lutinJs(b) + '.ajouterTaille(' + nbr(b, 'N', '10') + ');\n';
+    G['scene_taille_mettre'] = b => lutinJs(b) + '.reglerTaille(' + nbr(b, 'N', '100') + ');\n';
+    G['scene_montrer'] = b => lutinJs(b) + '.montrer(' + (b.getFieldValue('ACTION') === 'true') + ');\n';
+    const chapeauSimu = (b, cle) => {
+        const suite = b.getNextBlock();
+        return 'R.sur("scene", ' + JSON.stringify(cle) + ', async () => {\n' + (suite ? S.prefixLines(S.blockToCode(suite), S.INDENT) : '') + '});\n';
+    };
+    G['scene_quand_clic'] = b => chapeauSimu(b, 'clic_' + b.getFieldValue('LUTIN'));
+    G['scene_quand_touche'] = b => chapeauSimu(b, 'touche_' + b.getFieldValue('TOUCHE'));
+    G['scene_quand_contact'] = b => chapeauSimu(b, 'contact_' + b.getFieldValue('LUTIN') + '_' + b.getFieldValue('AUTRE'));
+    G['scene_touche_bool'] = b => r(lutinJs(b) + '.touche(' + q(b, 'AUTRE') + ')');
+    G['scene_touche_pressee'] = b => r('R.scene.touche(' + q(b, 'TOUCHE') + ')');
+
     /** Programme du simulateur / mode direct : fonctions d'abord (le chapeau peut les appeler des le demarrage). */
     function genererSimu(ws) {
         S.init(ws);
@@ -541,5 +736,5 @@
         return init + fonctions.join('') + chapeaux.join('');
     }
 
-    window.BLOCS_MBOT1 = { CHAPEAUX, genererArduino, genererSimu, Arduino: A };
+    window.BLOCS_MBOT1 = { CHAPEAUX, CHAPEAUX_SCENE, BLOCS_SCENE, lutinsDuProgramme, genererArduino, genererSimu, Arduino: A };
 })();

@@ -5,7 +5,7 @@
 (function () {
     'use strict';
     const $ = id => document.getElementById(id);
-    const { genererArduino, genererSimu, CHAPEAUX, Arduino } = window.BLOCS_MBOT1;
+    const { genererArduino, genererSimu, CHAPEAUX, Arduino, lutinsDuProgramme } = window.BLOCS_MBOT1;
 
     // ==========================================
     // 1. CONSOLE
@@ -43,6 +43,7 @@
         'Son': '#7B2E2E',
         'Ports RJ25': '#6B7280',
         'Ordinateur': '#607610',
+        'Scène': '#2563EB',            // extension « Scène » (scene.js), comme l'editeur Maqueen
         'Variables': '#A10D6E',
         'Maths': '#6A244E',
         'Texte': '#6D4415',
@@ -141,6 +142,22 @@
                 bloc('mb_print', { TEXTE: txt('mesure') }),
                 bloc('mb_print', { TEXTE: { block: { type: 'text_join', inputs: { ADD0: txt('distance : '), ADD1: { block: { type: 'mb_distance' } } } } } }),
             ] },
+            // Extension « Scène » (Fichier > Extensions) : retiree de la colonne tant qu'elle n'est pas cochee.
+            { kind: 'category', name: 'Scène', contents: [
+                titre('Mouvement', true),
+                bloc('scene_avancer', { N: nb(10) }), bloc('scene_tourner', { N: nb(15) }), bloc('scene_aller_vers'),
+                bloc('scene_aller_xy', { X: nb(0), Y: nb(0) }), bloc('scene_glisser', { S: nb(1), X: nb(0), Y: nb(0) }),
+                bloc('scene_orienter', { D: nb(90) }), bloc('scene_orienter_vers'),
+                bloc('scene_ajouter_xy', { N: nb(10) }), bloc('scene_mettre_xy', { N: nb(0) }), bloc('scene_rebondir'),
+                titre('Apparence'),
+                bloc('scene_dire_duree', { TEXTE: txt('Bonjour !'), S: nb(2) }), bloc('scene_dire', { TEXTE: txt('Bonjour !') }),
+                bloc('scene_costume'), bloc('scene_fond'),
+                bloc('scene_taille_ajouter', { N: nb(10) }), bloc('scene_taille_mettre', { N: nb(100) }), bloc('scene_montrer'),
+                titre('Événements de la scène'),
+                bloc('scene_quand_clic'), bloc('scene_quand_touche'), bloc('scene_quand_contact'),
+                titre('Capteurs de la scène'),
+                bloc('scene_touche_bool'), bloc('scene_touche_pressee'), bloc('scene_valeur'),
+            ] },
             { kind: 'category', name: 'Variables', custom: 'VARIABLE' },
             { kind: 'category', name: 'Maths', contents: [
                 bloc('math_number'), bloc('math_arithmetic', { A: nb(1), B: nb(1) }),
@@ -220,9 +237,16 @@
     // (demande de l'utilisateur, nov. 2026). Par defaut, Blockly lui donne l'echelle de l'espace de travail.
     Blockly.Flyout.prototype.getFlyoutScale = function () { return 1; };
 
+    // Extension « Scène » : colonne avec ou sans la categorie « Scène » (choix garde par le navigateur).
+    const CLE_EXT_SCENE = 'mbot1_ext_scene';
+    let sceneActive = false;
+    try { sceneActive = localStorage.getItem(CLE_EXT_SCENE) === '1'; } catch (e) { /* navigation privee */ }
+    const TOOLBOX_COMPLET = appliquerPalette(TOOLBOX);
+    const TOOLBOX_BASE = Object.assign({}, TOOLBOX_COMPLET, { contents: TOOLBOX_COMPLET.contents.filter(c => c.name !== 'Scène') });
+
     const ws = Blockly.inject('blocklyDiv', {
         media: 'lib/blockly/media/',
-        toolbox: appliquerPalette(TOOLBOX),
+        toolbox: sceneActive ? TOOLBOX_COMPLET : TOOLBOX_BASE,
         theme: themeCourant(),
         zoom: { controls: true, wheel: true, pinch: true, startScale: 0.95, minScale: 0.3, maxScale: 3, scaleSpeed: 1.2 },
         move: { scrollbars: true, drag: true, wheel: false },
@@ -428,7 +452,8 @@
     function enregistrer() {
         majCode();
         // « Ma piste » (dalles) est enregistree avec le programme quand c'est la piste choisie
-        const etat = JSON.stringify({ nom: nomProgramme(), blocs: Blockly.serialization.workspaces.save(ws), piste: window.Simulateur.exporterPiste() });
+        const etat = JSON.stringify({ nom: nomProgramme(), blocs: Blockly.serialization.workspaces.save(ws), piste: window.Simulateur.exporterPiste(),
+                                      extensions: sceneActive ? ['scene'] : [] });
         const contenu = codeArduino + '\n' + MARQUE + enBase64(etat) + '\n';
         const lien = document.createElement('a');
         lien.href = URL.createObjectURL(new Blob([contenu], { type: 'text/plain;charset=utf-8' }));
@@ -444,6 +469,9 @@
         for (const b of ws.getAllBlocks(false)) if (!b.isEnabled()) b.__griseAuto = true;   // grises par l'editeur avant l'enregistrement
         if (etat.nom) $('nom-fichier').value = etat.nom;
         if (etat.piste) window.Simulateur.importerPiste(etat.piste);
+        // Programme avec l'extension « Scène » (ou des blocs « Scène ») : elle est activee pour qu'ils restent dans la colonne.
+        if (!sceneActive && ((etat.extensions || []).includes('scene') || aDesBlocsScene())) activerScene(true);
+        majScene();
         griserOrphelins(); majCode(); sauverAuto();
         const cadre = ws.getBlocksBoundingBox(), z = ws.getScale();   // coin haut gauche du programme visible, pres de la boite a outils
         ws.scroll(20 - cadre.left * z, 20 - cadre.top * z);
@@ -615,6 +643,56 @@
     basculer('btn-vue-code', 'code-container', 'mbot1_vue_code');
     basculer('btn-vue-console', 'console-panneau', 'mbot1_vue_console');
 
+    // ---------- Extension « Scène » (scene.js) : Fichier > Extensions, onglets Piste / Scène ----------
+    // L'onglet « Scène » montre la scene a lutins a la place de la piste ; la carte et la telecommande restent dessous.
+    const CLE_VUE_SIMU = 'mbot1_vue_simu';
+    function aDesBlocsScene() { return ws.getAllBlocks(false).some(b => b.type.startsWith('scene_')); }
+    function majScene() { if (window.EB_scene) window.EB_scene.majLutinsUtilises(lutinsDuProgramme(ws)); }
+    function choisirVue(vue) {
+        const scene = vue === 'scene' && sceneActive;
+        $('vue-piste').hidden = scene;
+        $('scene-cadre').hidden = !scene;
+        [['onglet-piste', !scene], ['onglet-scene', scene]].forEach(([id, oui]) => {
+            $(id).setAttribute('aria-selected', String(oui));
+            $(id).tabIndex = oui ? 0 : -1;
+        });
+        if (scene && window.EB_scene) window.EB_scene.redessiner();
+        try { localStorage.setItem(CLE_VUE_SIMU, scene ? 'scene' : 'piste'); } catch (e) { /* navigation privee */ }
+    }
+    function activerScene(oui, vue) {
+        sceneActive = oui;
+        try { localStorage.setItem(CLE_EXT_SCENE, oui ? '1' : '0'); } catch (e) { /* navigation privee */ }
+        ws.updateToolbox(oui ? TOOLBOX_COMPLET : TOOLBOX_BASE);
+        $('ext-scene').setAttribute('aria-checked', String(oui));
+        $('ext-scene').classList.toggle('choisi', oui);
+        $('onglets-simu').hidden = !oui;
+        choisirVue(oui ? (vue || 'scene') : 'piste');
+    }
+    $('ext-scene').addEventListener('click', () => {
+        if (sceneActive && aDesBlocsScene()) {
+            window.consoleAjouterLigne('Le programme contient des blocs « Scène » : retirez-les avant de désactiver l\'extension.', 'err');
+            return;
+        }
+        activerScene(!sceneActive);
+        window.consoleAjouterLigne(sceneActive
+            ? 'Extension « Scène » activée : catégorie « Scène » dans la colonne de blocs, onglet « Scène » dans la simulation.'
+            : 'Extension « Scène » désactivée.', 'info');
+    });
+    $('onglet-piste').addEventListener('click', () => choisirVue('piste'));
+    $('onglet-scene').addEventListener('click', () => choisirVue('scene'));
+    $('onglets-simu').addEventListener('keydown', e => {   // fleches, Debut et Fin : comme des onglets
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+        e.preventDefault();
+        const vue = e.key === 'Home' ? 'piste' : e.key === 'End' ? 'scene' : ($('onglet-scene').getAttribute('aria-selected') === 'true' ? 'piste' : 'scene');
+        choisirVue(vue);
+        $(vue === 'scene' ? 'onglet-scene' : 'onglet-piste').focus();
+    });
+    (function () {
+        let vue = 'piste';
+        try { vue = localStorage.getItem(CLE_VUE_SIMU) || 'piste'; } catch (e) { /* defaut */ }
+        activerScene(sceneActive, vue);
+    })();
+
     // Lancer / arreter la simulation
     const lancer = $('tb-lancer');
     function majLancer() {
@@ -631,6 +709,15 @@
         }
         majLancer();
     });
+    // Clic sur un lutin ou touche du clavier, programme arrete : s'il attend cet evenement (« quand le lutin est
+    // cliqué »...), la simulation se lance, comme dans Scratch.
+    if (window.EB_scene) window.EB_scene.auRepos = ev => {
+        if (window.Simulateur.enCours() || (window.ModeDirect && window.ModeDirect.enCours())) return;
+        const code = genererSimu(ws);
+        if (!code.includes('R.sur("scene", ' + JSON.stringify(ev))) return;
+        window.Simulateur.lancer(code);
+        majLancer();
+    };
 
     // ==========================================
     // 9. AIDE
@@ -799,7 +886,8 @@
                 }
                 if (b.type.startsWith('procedures_def')) cpp = Object.entries(Arduino.definitions_).filter(([k]) => k.startsWith('f_')).map(([, d]) => d)[0] || '';
             } catch (e) { cpp = ''; }
-            if (CHAPEAUX.includes(b.type)) cpp = 'void setup() {\n  // les blocs placés dessous\n}';
+            if (b.type === 'mb_demarrage') cpp = 'void setup() {\n  // les blocs placés dessous\n}';
+            else if (b.type.startsWith('scene_')) cpp = '';   // simulation seulement : rien sur le robot
             majCode();   // le generateur C++ est partage : on le remet sur le vrai programme
             ouvrirAide('Aide : ' + b.toString(Infinity, '…'),
                 '<p>' + echapper(aide || 'Pas d\'aide pour ce bloc.') + '</p>' +
@@ -835,6 +923,13 @@
     ws.addChangeListener(e => {
         if (e.isUiEvent) return;
         if (e.type === Blockly.Events.BLOCK_MOVE || e.type === Blockly.Events.BLOCK_CREATE) griserOrphelins();
+        // Premier bloc « Scène » pose : l'onglet « Scène » s'affiche pour qu'on voie ce qu'il fait.
+        if (e.type === Blockly.Events.BLOCK_CREATE && sceneActive) {
+            const ids = new Set(e.ids || []);
+            const scene = ws.getAllBlocks(false).filter(b => b.type.startsWith('scene_'));
+            if (scene.length && scene.every(b => ids.has(b.id))) choisirVue('scene');
+        }
+        if (e.type === Blockly.Events.BLOCK_CREATE || e.type === Blockly.Events.BLOCK_DELETE || e.type === Blockly.Events.BLOCK_CHANGE) majScene();
         majCode();
         sauverAuto();
     });
@@ -845,5 +940,5 @@
     } else chargerExemple('vide');
     majLancer();
     window.consoleAjouterLigne('Éditeur mBot1 prêt. Assemblez vos blocs sous « quand le programme démarre », puis lancez la simulation, essayez en mode direct ou envoyez le programme au robot.', 'info');
-    window.mbot1Test = { ws, genererArduino: () => genererArduino(ws), genererSimu: () => genererSimu(ws), chargerExemple, EXEMPLES };
+    window.mbot1Test = { ws, genererArduino: () => genererArduino(ws), genererSimu: () => genererSimu(ws), chargerExemple, EXEMPLES, activerScene, choisirVue };
 })();

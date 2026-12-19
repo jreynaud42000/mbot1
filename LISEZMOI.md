@@ -55,6 +55,7 @@ et lancer l'exe depuis le dossier décompressé, jamais l'exe seul.
 | `exemples_aide.js` | un exemple par bloc (41 exemples, 55 blocs) pour « Aide sur ce bloc » : dessiné en blocs, code C++, bouton « Insérer l'exemple » (repris du mBot2) |
 | `app.js` | espace Blockly, boîte à outils et couleurs, thèmes Blockly, code C++, fichiers `.ino`, exemples, aide, console |
 | `simulateur.js` | robot 2D sur piste à l'échelle (200 × 150 cm), ultrasons, suiveur de ligne, LED, buzzer, bouton, télécommande |
+| `scene.js` | extension « Scène » : scène à lutins comme Scratch (TS-Bot, 6 lutins, 5 arrière-plans), reprise de l'éditeur Maqueen |
 | `vue3d.js` | vue 3D de la piste et du robot (Three.js 0.160.0 embarqué dans `lib/three`, licence MIT), reprise du mBot2 |
 | `direct.js` | mode direct : même code que le simulateur, commandes envoyées au robot (protocole série Makeblock FF 55) |
 | `televersement.js` | lecture du `.hex`, téléversement STK500 (Optiboot) par Web Serial, console du robot |
@@ -96,6 +97,21 @@ Sur le site statique, il n'y a pas de serveur : blocs, simulateur, mode direct e
   (flèches, + et -).
 - **Sélecteur de piste lisible** : libellé « Piste », icône, texte 14 px, cadre orange, 44 px de haut.
 - L'exe `dist/Mbot1Easybloc_V1.0` date du 13/12/2026 : il ne contient pas encore ces changements.
+
+## Extension « Scène » : lutins comme Scratch (19/12/2026, reprise de l'éditeur Maqueen)
+
+- **Activation** : Fichier > Extensions > « Scène à lutins (comme Scratch) ». Ajoute la catégorie « Scène » (23 blocs :
+  mouvement, apparence, événements, capteurs de la scène) et les onglets « Piste du robot » / « Scène (lutins) » en haut
+  de la simulation : la scène prend la place de la piste, la carte et la télécommande restent dessous. Choix gardé par le
+  navigateur et dans le fichier enregistré (`extensions: ['scene']`) ; un programme ouvert avec des blocs « Scène »
+  l'active. Désactivation refusée tant que le programme contient des blocs « Scène ».
+- **Exécution** : `scene.js` (pilote `creerPilote`) tourne dans le simulateur ET en mode direct (la scène reste sur
+  l'ordinateur pendant que le vrai robot roule). Le C++ envoyé au robot les ignore (commentaire « simulation seulement »).
+- **Comme Scratch** : un tour de boucle qui change la scène dure au moins 1/30 s (« avancer de 4 pas » en boucle ≈ 120 px/s) ;
+  « quand le lutin est cliqué » ou « quand la touche est pressée » lance le programme s'il est arrêté ; glisser un lutin
+  change sa position de départ (gardée par le navigateur). Les programmes sans bloc « Scène » ne sont pas ralentis.
+- Vérifié dans l'aperçu : TS-Bot rebondit (~115 px/s), arrière-plan, bulle, clic sur la Balle (programme lancé, costume
+  changé), retour à la piste, désactivation. Non vérifié : mode direct avec la scène sur le vrai robot.
 
 ## Programme généré
 

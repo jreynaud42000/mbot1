@@ -121,10 +121,16 @@
         const roues = (g, d) => liaison.agir(APPAREIL.ROUES, ...court(-pwm(g)), ...court(pwm(d)));
         const lire = async (appareil, ...donnees) => { verifier(); const v = await liaison.lireCapteur(appareil, ...donnees); verifier(); return v; };
         const gestionnaires = [];
+        // Scene a lutins (scene.js) : elle reste dessinee sur l'ordinateur pendant que le vrai robot roule.
+        const scene = window.EB_scene ? window.EB_scene.creerPilote({ dormir, verifier }) : null;
 
         const R = Object.assign({}, AIDES, {
-            sur(evenement, cle, fn) { gestionnaires.push(fn); },
-            pas: () => dormir(0),
+            sur(evenement, cle, fn) {
+                if (evenement === 'scene') { if (scene) scene.sur(cle, fn); }
+                else gestionnaires.push(fn);
+            },
+            scene,
+            pas: () => (scene ? scene.pas() : dormir(0)),
             attendre: (s) => dormir(Number(s) * 1000),
 
             async bouger(sens, v, t) {
@@ -172,14 +178,16 @@
                 try { preparer = new Function('R', 'V', 'FN', '"use strict";\n' + code); }
                 catch (e) { console_('Le programme n\'a pas pu être préparé : ' + e.message, 'err'); return false; }
                 try { preparer(R, {}, {}); } catch (e) { console_('Erreur au démarrage : ' + e.message, 'err'); return false; }
-                Promise.all(gestionnaires.map(fn => fn().catch(e => {
+                const tache = fn => fn().catch(e => {
                     if (e === ARRET) return;
                     console_('Erreur dans le programme : ' + (e && e.message ? e.message : e) + '.', 'err');
                     if (e && /ne répond pas/.test(e.message)) console_('Le robot contient-il le microprogramme du mode direct ? (fenêtre « Envoyer au robot »)', 'err');
-                }))).then(() => { if (execution && execution.run === run) { console_('Programme terminé (mode direct).', 'info'); arreter(); } });
+                });
+                // Avec des blocs « quand… » de la scene, le programme ecoute la scene jusqu'a ce qu'on l'arrete.
+                Promise.all(gestionnaires.map(tache).concat(scene ? [tache(() => scene.demarrer(tache))] : [])).then(() => { if (execution && execution.run === run) { console_('Programme terminé (mode direct).', 'info'); arreter(); } });
                 return true;
             },
-            arreter() { run.actif = false; for (const fin of Array.from(run.attentes)) fin(); },
+            arreter() { run.actif = false; if (scene) scene.arreter(); for (const fin of Array.from(run.attentes)) fin(); },
         };
     }
 

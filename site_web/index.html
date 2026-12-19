@@ -355,6 +355,53 @@
     #piste3d { width: 100%; aspect-ratio: 4 / 3; display: block; border-radius: 4px; cursor: grab; touch-action: none; background: #dfe3e8; }
     #piste[hidden], #piste3d[hidden] { display: none; }
     #btn-vue3d.actif { border-color: var(--accent); }
+    /* ═══ Extension « Scène » (scene.js, déc. 2026) : onglets Piste / Scène, puis la scène à lutins à la place de la piste.
+       Onglet choisi : fond du panneau, texte en gras et trait orange dessous (texte blanc sur orange : contraste trop faible). */
+    #onglets-simu { display: flex; border: var(--ec-pan-w) solid var(--ec-pan-bord); border-radius: 6px; overflow: hidden; flex: 0 0 auto; }
+    #onglets-simu[hidden] { display: none; }
+    #onglets-simu button { flex: 1 1 0; min-height: 44px; margin: 0; border: 0; border-bottom: 3px solid transparent; border-radius: 0;
+      background: var(--ec-sim); color: var(--ec-doux); font-size: 13px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    #onglets-simu button + button { border-left: 1px solid var(--ec-pan-bord); }
+    #onglets-simu button:hover { color: var(--ec-pan-txt); }
+    #onglets-simu button[aria-selected="true"] { background: var(--ec-pan); color: var(--ec-pan-txt); font-weight: 700; border-bottom-color: var(--accent); }
+    #onglets-simu button:focus-visible { outline: 3px solid #ffb74d; outline-offset: -3px; }
+    #onglets-simu svg { width: 16px; height: 16px; flex: 0 0 auto; }
+    #vue-piste[hidden], #scene-cadre[hidden] { display: none; }
+    #scene-cadre { outline: none; }
+    #scene-ecran { position: relative; border: 1px solid var(--ec-pan-bord); border-radius: 6px; overflow: hidden; line-height: 0; }
+    #scene-cadre:focus-visible #scene-ecran { outline: 3px solid #ffb74d; outline-offset: 2px; }
+    #scene-svg { width: 100%; height: auto; display: block; user-select: none; touch-action: none; }
+    #scene-svg .scene-lutin { cursor: grab; }
+    #scene-svg.glisse, #scene-svg.glisse .scene-lutin { cursor: grabbing; }
+    /* Lutin retourné en miroir (rotation « gauche-droite ») : ses inscriptions restent lisibles */
+    #scene-svg .scene-lutin.miroir .scene-texte-lisible { transform: scale(-1, 1); transform-box: fill-box; transform-origin: center; }
+    #scene-bas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; line-height: 1.2; }
+    #scene-fiche { flex: 1 1 230px; min-width: 0; background: var(--ec-sim); border: 1px solid var(--ec-pan-bord); border-radius: 6px; padding: 8px; font-size: 12px; }
+    .scene-ligne { display: flex; align-items: center; gap: 4px 5px; flex-wrap: wrap; margin-bottom: 7px; }
+    .scene-champ { background: var(--ec-pan); border: 1px solid var(--ec-pan-bord); border-radius: 14px; padding: 2px 7px; min-width: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+    .scene-champ-nom { min-width: 64px; }
+    .scene-oeil { opacity: .5; }
+    .scene-oeil.actif { opacity: 1; background: #1f2b6b; border-color: #1f2b6b; color: #fff; }
+    #scene-liste { display: flex; gap: 6px; flex-wrap: wrap; border-top: 1px solid var(--ec-pan-bord); padding-top: 7px; }
+    #scene-lutins { display: contents; }
+    .scene-lutin-carte { width: 60px; height: 62px; border-radius: 6px; background: var(--ec-pan); border: 1px solid var(--ec-pan-bord); color: inherit;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; cursor: pointer; padding: 2px; margin: 0; }
+    .scene-lutin-carte:hover { border-color: var(--ec-doux); }
+    .scene-lutin-carte.choisi { border: 2px solid var(--accent); }
+    .scene-lutin-carte:focus-visible, #scene-fond-carte:focus-visible { outline: 3px solid #ffb74d; outline-offset: 1px; }
+    .scene-plus { border-style: dashed; font-size: 22px; }
+    .scene-ajout { position: relative; }
+    #scene-menu-lutins { position: absolute; bottom: 66px; left: 0; z-index: 30; background: var(--ec-pan); color: var(--ec-pan-txt); border: 1px solid var(--ec-pan-bord);
+      border-radius: 6px; padding: 4px; min-width: 130px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+    #scene-menu-lutins button { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; color: inherit; padding: 5px 8px; border-radius: 5px; cursor: pointer; font-size: 12px; text-align: left; margin: 0; }
+    #scene-menu-lutins button:hover { background: rgba(128,128,128,.18); }
+    #scene-menu-lutins p { margin: 6px 8px; font-size: 12px; }
+    #scene-fond-carte { flex: 0 0 96px; background: var(--ec-sim); border: 1px solid var(--ec-pan-bord); border-radius: 6px; padding: 8px 4px; font-size: 12px; margin: 0;
+      color: inherit; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; }
+    #scene-fond-carte:hover { border-color: var(--ec-doux); }
+    #scene-fond-vignette { width: 64px; height: 48px; border-radius: 4px; border: 1px solid var(--ec-pan-bord); }
+    #scene-fond-nom { font-size: 11px; color: var(--ec-doux); }
+    :root[data-contrast="high"] .scene-champ, :root[data-contrast="high"] .scene-lutin-carte { border-color: currentColor; }
     /* Editeur de piste en dalles (comme le mBot2 : palette sous la piste) */
     #editeur-piste { margin-top: 6px; }
     #editeur-piste[hidden], #btn-editer-piste[hidden] { display: none; }
@@ -548,6 +595,9 @@
         <button id="fichier-ouvrir">Ouvrir un programme (.ino)…</button>
         <button id="fichier-enregistrer">Enregistrer le programme (.ino)</button>
         <div class="menu-trait"></div>
+        <div class="menu-titre">Extensions</div>
+        <button id="ext-scene" role="menuitemcheckbox" aria-checked="false" title="Ajoute la catégorie de blocs « Scène » et l'onglet « Scène » de la simulation : des lutins à animer, comme dans Scratch">Scène à lutins (comme Scratch)</button>
+        <div class="menu-trait"></div>
         <div class="menu-titre">Exemples</div>
         <button data-exemple="carre">Tracer un carré</button>
         <button data-exemple="obstacle">Éviter les obstacles</button>
@@ -621,7 +671,14 @@
 
       <div id="simulateur-redimensionneur" title="Glisser vers la gauche ou la droite pour élargir ou réduire la simulation (double-clic : largeur d’origine)"></div>
       <div id="simulator-container" class="panneau">
-        <div class="bloc-sim">
+        <!-- Extension « Scène » (Fichier > Extensions) : la scène à lutins prend la place de la piste -->
+        <div id="onglets-simu" role="tablist" aria-label="Vue de la simulation" hidden>
+          <button type="button" role="tab" id="onglet-piste" aria-selected="true" aria-controls="vue-piste" tabindex="0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15c2-6 8-6 10 0"/></svg>Piste du robot</button>
+          <button type="button" role="tab" id="onglet-scene" aria-selected="false" aria-controls="scene-cadre" tabindex="-1">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M3 18l5-4 4 3 4-5 5 6"/></svg>Scène (lutins)</button>
+        </div>
+        <div class="bloc-sim" id="vue-piste" role="tabpanel" aria-labelledby="onglet-piste">
           <div class="ligne-outils">
             <label class="piste-select-libelle" for="choix-piste">Piste</label>
             <select id="choix-piste"></select>
@@ -659,6 +716,29 @@
             <div><span>Ligne gauche droite</span><b id="m-ligne">—</b></div>
             <div><span>Roue gauche</span><b id="m-gauche">0 %</b></div>
             <div><span>Roue droite</span><b id="m-droite">0 %</b></div>
+          </div>
+        </div>
+        <!-- Scène à lutins (scene.js) : cliquer un lutin, le glisser ; scène sélectionnée : le clavier va au programme -->
+        <div class="bloc-sim" id="scene-cadre" role="tabpanel" tabindex="0" hidden
+             aria-label="Scène : cliquez sur un lutin ; avec la scène sélectionnée, le clavier envoie les touches au programme">
+          <div id="scene-ecran"><svg id="scene-svg" viewBox="0 0 480 360" role="img" aria-label="Scène"></svg></div>
+          <div id="scene-bas">
+            <div id="scene-fiche">
+              <div class="scene-ligne"><span>Lutin</span><span class="scene-champ scene-champ-nom" id="scene-f-nom">TS-Bot</span>
+                <span>x</span><span class="scene-champ" id="scene-f-x">0</span><span>y</span><span class="scene-champ" id="scene-f-y">0</span></div>
+              <div class="scene-ligne"><span>Montré</span><span class="scene-champ scene-oeil" id="scene-f-montre" title="Montré">◉</span><span class="scene-champ scene-oeil" id="scene-f-cache" title="Caché">◌</span>
+                <span>Taille</span><span class="scene-champ" id="scene-f-taille">100</span><span>Direction</span><span class="scene-champ" id="scene-f-direction">90</span></div>
+              <div id="scene-liste">
+                <div id="scene-lutins"></div>
+                <div class="scene-ajout">
+                  <button type="button" id="scene-ajouter" class="scene-lutin-carte scene-plus" title="Ajouter un lutin sur la scène" aria-label="Ajouter un lutin" aria-expanded="false">+</button>
+                  <div id="scene-menu-lutins" hidden></div>
+                </div>
+              </div>
+            </div>
+            <button type="button" id="scene-fond-carte" title="Arrière-plan de départ : cliquer pour en changer (le programme le change avec « basculer sur l'arrière-plan »)">
+              <span>Scène</span><span id="scene-fond-vignette"></span><span id="scene-fond-nom">Prairie</span>
+            </button>
           </div>
         </div>
         <div class="bloc-sim" id="carte-zone">
@@ -764,6 +844,7 @@
 
   <input type="file" id="fichier-entree" accept=".ino,text/plain" hidden>
 
+  <script src="scene.js"></script>
   <script src="blocs.js"></script>
   <script src="exemples_aide.js"></script>
   <script src="simulateur.js"></script>

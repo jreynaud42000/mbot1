@@ -592,10 +592,16 @@
         const verifier = () => { if (!run.actif) throw ARRET; };
         const borne = (p) => Math.max(-100, Math.min(100, Number(p) || 0)) / 100 * RPM_100;
         const fixer = (g, d) => { robot.cibleG = borne(g); robot.cibleD = borne(d); };
+        // Scene a lutins (scene.js, extension « Scène ») : son pilote suit l'horloge du simulateur.
+        const scene = window.EB_scene ? window.EB_scene.creerPilote({ dormir, verifier }) : null;
 
         const R = Object.assign({}, AIDES, {
-            sur(evenement, cle, fn) { run.gestionnaires.push({ evenement, cle, fn }); },
-            pas: () => dormir(0),
+            sur(evenement, cle, fn) {
+                if (evenement === 'scene') { if (scene) scene.sur(cle, fn); }
+                else run.gestionnaires.push({ evenement, cle, fn });
+            },
+            scene,
+            pas: () => (scene ? scene.pas() : dormir(0)),
             attendre: (s) => dormir(Number(s) * 1000),
 
             // --- deplacements (vitesses en %) ---
@@ -640,17 +646,20 @@
                     return false;
                 }
                 try { preparer(R, {}, {}); } catch (e) { console_('Erreur au démarrage : ' + e.message, 'err'); return false; }
+                const tache = fn => fn().catch(e => {
+                    if (e === ARRET) return;
+                    console_('Erreur dans le programme : ' + (e && e.message ? e.message : e), 'err');
+                });
                 for (const g of run.gestionnaires) {
                     run.enCours.add(g);
-                    g.fn().catch(e => {
-                        if (e === ARRET) return;
-                        console_('Erreur dans le programme : ' + (e && e.message ? e.message : e), 'err');
-                    }).finally(() => run.enCours.delete(g));
+                    tache(g.fn).finally(() => run.enCours.delete(g));
                 }
+                if (scene) tache(() => scene.demarrer(tache));   // clics, touches et contacts de la scene
                 return true;
             },
             arreter() {
                 run.actif = false;
+                if (scene) scene.arreter();
                 for (const fin of Array.from(run.attentes)) fin();
                 fixer(0, 0);
                 arreterSon();
