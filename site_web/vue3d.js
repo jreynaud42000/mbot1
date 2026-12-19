@@ -132,17 +132,28 @@ function construireSol() {
     }
 }
 
-/** Roue a pneu crante et jante ; groupe qui tourne autour de son axe (z) avec la distance parcourue (lisser). */
+/** Roue de mBot : pneu noir crante et moyeu blanc perce de trous (notice mBot V1) ; groupe qui tourne autour de son
+    axe (z) avec la distance parcourue (lisser), les trous rendent la rotation visible. */
 function creerRoue(R, LW, couleurJante, cote) {
     const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55, metalness: 0 }, o));
     const roue = new THREE.Group(), pneu = mat('#161616', { roughness: 0.95 });
     const p = new THREE.Mesh(new THREE.CylinderGeometry(R, R, LW, 40), pneu);
     p.rotation.x = Math.PI / 2; p.castShadow = true;
-    const jante = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.6, R * 0.6, LW + 0.08, 32), mat(couleurJante, { metalness: 0.6, roughness: 0.35 }));
+    const jante = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.74, R * 0.74, LW + 0.08, 32), mat(couleurJante, { roughness: 0.45 }));
     jante.rotation.x = Math.PI / 2;
-    const moyeu = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.16, R * 0.16, LW + 0.16, 16), mat('#d5d9de', { metalness: 0.9, roughness: 0.25 }));
+    const moyeu = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.14, R * 0.14, LW + 0.2, 16), mat('#d5d9de', { metalness: 0.9, roughness: 0.25 }));
     moyeu.rotation.x = Math.PI / 2;
     roue.add(p, jante, moyeu);
+    // trous du moyeu, sur la face exterieure : deux couronnes, comme les jantes blanches du mBot
+    const trou = mat('#3a3f46', { roughness: 0.9 }), zFace = cote * (LW / 2 + 0.05);
+    for (const [n, rc, rt] of [[10, R * 0.55, 0.32], [6, R * 0.3, 0.26]]) {
+        for (let k = 0; k < n; k++) {
+            const a = (k + 0.5) / n * Math.PI * 2, d = new THREE.Mesh(new THREE.CircleGeometry(rt, 14), trou);
+            d.position.set(Math.cos(a) * rc, Math.sin(a) * rc, zFace);
+            if (cote < 0) d.rotation.y = Math.PI;
+            roue.add(d);
+        }
+    }
     for (let k = 0; k < 24; k++) {   // crampons du pneu
         const a = k / 24 * Math.PI * 2, cran = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.16, LW * 0.86), pneu);
         cran.position.set(Math.cos(a) * R, Math.sin(a) * R, 0);
@@ -170,61 +181,116 @@ function facePhoto(tex, [px0, py0, px1, py1], versXZ, y) {
     return m;
 }
 
-/** mBot1 realiste (maquette A, dec. 2026) construit sur la photo vue de dessus (mbot1.png, l'avant en haut) : la photo
-    de la carte mCore dans son boitier transparent est plaquee sur le dessus du chassis en aluminium bleu ; capteur a
-    ultrasons a l'avant (carte bleue, deux capteurs chromes), roues de 6,6 cm a crampons, roulette a bille sous l'avant,
-    LED 1 et LED 2 de la carte qui brillent. Reperes de la photo : avant = haut de l'image (+X), droite de l'image =
-    droite du robot (+Z) ; 27,1 px/cm, axe des roues en y = PHOTO.axeY, milieu en x = PHOTO.centreX. */
+/** mBot1 fidele a la notice mBot V1 (maquette B, dec. 2026), en cm, +X = avant, +Z = droite, Y = haut, axe des roues
+    en x = 0. Du bas vers le haut : suiveur de ligne noir et roulette sous l'avant ; deux moteurs jaunes sous le
+    chassis ; chassis ouvert en aluminium bleu (plateau, flancs a « M », oreilles percees, plaque avant au sourire)
+    portant le capteur a ultrasons noir et ses deux yeux chromes ; boitier de piles noir ; quatre entretoises en laiton
+    de 25 mm ; boitier mCore transparent, sa carte vue a travers le capot (photo de dessus mbot1.png), LED 1 et LED 2.
+    Hauteur totale 9 cm comme le robot monte ; l'empreinte au sol reste celle de la simulation (CORPS). */
 function creerRobot() {
     const v = S(), k = v.PHOTO.pxParCm;
     const versXZ = (px, py) => [(v.PHOTO.axeY - py) / k, (px - v.PHOTO.centreX) / k];
     const mat = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.55, metalness: 0 }, o));
-    const ombre = m => { m.castShadow = true; return m; };
+    const ombre = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+    const boite = (sx, sy, sz, m, x, y, z) => { const b = ombre(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m)); b.position.set(x, y, z); robot3d.add(b); return b; };
+    const cylindre = (r, h, m, x, y, z, axe) => {
+        const c = ombre(new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), m));
+        if (axe === 'x') c.rotation.z = Math.PI / 2; else if (axe === 'z') c.rotation.x = Math.PI / 2;
+        c.position.set(x, y, z); robot3d.add(c); return c;
+    };
     robot3d = new THREE.Group();
     robot3d.rotation.order = 'YZX';
-    // 1. Chassis en aluminium anodise bleu, sous le dessus photographie (px 58 a 295, py 48 a 378)
-    const [xAv, zG] = versXZ(58, 48), [xAr, zD] = versXZ(295, 378), HAUT = 6.2;
-    const chassis = ombre(new THREE.Mesh(new THREE.BoxGeometry(xAv - xAr, HAUT - 1.2, zD - zG), mat('#2f8fd0', { metalness: 0.55, roughness: 0.38 })));
-    chassis.position.set((xAv + xAr) / 2, (HAUT + 1.2) / 2, (zG + zD) / 2);
-    robot3d.add(chassis);
-    const poserPhoto = () => {
-        const tex = new THREE.Texture(v.photo);
-        tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
-        robot3d.add(facePhoto(tex, [58, 48, 295, 378], versXZ, HAUT + 0.03));
-    };
-    if (v.photo.complete && v.photo.naturalWidth) poserPhoto(); else v.photo.addEventListener('load', poserPhoto, { once: true });
-    // 2. Capteur a ultrasons : carte bleue debout a l'avant du chassis, deux capteurs chromes tournes vers l'avant
-    const carteUS = ombre(new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.1, 4.6), mat('#1f5fa8', { roughness: 0.5 })));
-    carteUS.position.set(xAv + 0.15, 3.6, 0);
-    robot3d.add(carteUS);
-    for (const px of [135, 215]) {
-        const z = versXZ(px, 0)[1];
-        const oeil = ombre(new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 1.3, 32, 1, true), mat('#d5d9de', { metalness: 0.9, roughness: 0.25, side: THREE.DoubleSide })));
-        oeil.rotation.z = Math.PI / 2; oeil.position.set(xAv + 0.9, 3.6, z);
-        const grille = new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), mat('#2c3036', { roughness: 0.9 }));
-        grille.rotation.y = Math.PI / 2; grille.position.set(xAv + 1.5, 3.6, z);
-        robot3d.add(oeil, grille);
+    const alu = mat('#2f8fd0', { metalness: 0.55, roughness: 0.38 }), noir = mat('#1d2126', { roughness: 0.6 });
+    const trou = mat('#0f2c44', { roughness: 0.9 }), laiton = mat('#c9a043', { metalness: 0.85, roughness: 0.3 });
+    const chrome = mat('#d5d9de', { metalness: 0.9, roughness: 0.25, side: THREE.DoubleSide });
+    // 1. Chassis : plateau, deux flancs, plaque avant ; dimensions entre les roues (entraxe 10,9 cm)
+    const AV = 8.8, AR = -4.0, DL = 4.4, PLAT = 4.6, BAS = 2.6;
+    boite(AV - AR, 0.25, 2 * DL, alu, (AV + AR) / 2, PLAT - 0.125, 0);
+    for (const s of [-1, 1]) {
+        boite(AV - AR, PLAT - BAS, 0.2, alu, (AV + AR) / 2, (PLAT + BAS) / 2, s * (DL - 0.1));
+        // oreilles percees a l'avant et a l'arriere du flanc
+        for (const [x, y] of [[AV + 0.6, 3.2], [AR - 0.5, 3.4]]) {
+            cylindre(1.25, 0.2, alu, x, y, s * (DL - 0.1), 'z');
+            for (let t = 0; t < 3; t++) {
+                const a = Math.PI / 2 + (t - 1) * 1.1 + (x > 0 ? -0.5 : 0.5), d = new THREE.Mesh(new THREE.CircleGeometry(0.22, 12), trou);
+                d.position.set(x + Math.cos(a) * 0.75, y + Math.sin(a) * 0.75, s * (DL + 0.01));
+                if (s < 0) d.rotation.y = Math.PI;
+                robot3d.add(d);
+            }
+        }
+        // « M » decoupe dans le flanc, vers l'avant
+        const m = mat('#0f2c44', { roughness: 0.8 }), zM = s * (DL + 0.01);
+        for (const [x, y, rz, h] of [[5.2, 3.55, 0, 1.3], [6.4, 3.55, 0, 1.3], [5.5, 3.75, -0.6, 0.85], [6.1, 3.75, 0.6, 0.85]]) {
+            const b = new THREE.Mesh(new THREE.PlaneGeometry(0.2, h), m);
+            b.position.set(x, y, zM); b.rotation.z = rz;
+            if (s < 0) b.rotation.y = Math.PI;
+            robot3d.add(b);
+        }
     }
-    // 3. Roues : de part et d'autre du chassis, sur l'axe mesure (ENTRAXE)
+    boite(0.2, PLAT - 1.8, 2 * DL, alu, AV - 0.1, (PLAT + 1.8) / 2, 0);
+    // sourire de la plaque avant
+    const sourire = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.13, 8, 24, Math.PI), trou);
+    sourire.rotation.set(0, Math.PI / 2, Math.PI);
+    sourire.position.set(AV + 0.02, 2.55, 0);
+    robot3d.add(sourire);
+    // 2. Moteurs jaunes sous le plateau (reducteur sur l'axe des roues, moteur vers l'avant, calotte metallique)
+    for (const s of [-1, 1]) {
+        boite(6.2, 1.9, 2.2, mat('#f2c230', { roughness: 0.5 }), 2.0, 3.4, s * 2.9);
+        cylindre(0.75, 1.0, chrome, 5.6, 3.4, s * 2.9, 'x');
+    }
+    // 3. Capteur a ultrasons Me : carte noire, bandeau jaune, deux yeux chromes a grille sombre
+    boite(0.25, 2.1, 5.0, noir, AV + 0.35, 3.7, 0);
+    boite(0.27, 0.35, 5.0, mat('#f4c21b', { roughness: 0.5 }), AV + 0.36, 4.6, 0);
+    for (const z of [-1.3, 1.3]) {
+        const oeil = cylindre(0.8, 1.3, chrome, AV + 1.1, 3.6, z, 'x');
+        oeil.geometry = new THREE.CylinderGeometry(0.8, 0.8, 1.3, 32, 1, true);
+        const grille = new THREE.Mesh(new THREE.CircleGeometry(0.76, 32), mat('#2c3036', { roughness: 0.9 }));
+        grille.rotation.y = Math.PI / 2; grille.position.set(AV + 1.6, 3.6, z);
+        robot3d.add(grille);
+    }
+    // 4. Dessous : suiveur de ligne noir (deux capteurs) et mini-roulette a bille
+    boite(2.0, 0.18, 3.6, noir, 7.6, 1.0, 0);
+    boite(0.7, 0.5, 0.9, mat('#2a6fd6', { roughness: 0.5 }), 7.3, 1.35, 1.2);   // prise RJ25 bleue
+    for (const z of [-0.8, 0.8]) boite(0.6, 0.35, 0.6, mat('#3a3f46'), 8.2, 0.75, z);
+    for (const z of [-1.4, 1.4]) cylindre(0.18, PLAT - 1.1, laiton, 7.0, (PLAT + 1.1) / 2, z);
+    cylindre(0.55, PLAT - 1.3, noir, 5.6, (PLAT + 1.3) / 2, 0);
+    const bille = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 12), chrome);
+    bille.position.set(5.6, 0.55, 0);
+    robot3d.add(bille);
+    // 5. Roues : de part et d'autre du chassis, sur l'axe mesure (ENTRAXE)
     roues = [];
     for (const cote of [-1, 1]) {
-        const roue = creerRoue(v.ROUE_D / 2, 1.85, '#c9ced4', cote);
+        const roue = creerRoue(v.ROUE_D / 2, 1.85, '#f2f3f4', cote);
         roue.position.set(0, v.ROUE_D / 2, cote * v.ENTRAXE / 2);
         robot3d.add(roue);
         roues.push(roue);
     }
-    // 4. Roulette a bille sous l'avant
-    const support = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.9, 0.3, 20), mat('#2a2e33'));
-    support.position.set(6.4, 1.1, 0);
-    const bille = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 12), mat('#d5d9de', { metalness: 0.9, roughness: 0.2 }));
-    bille.position.set(6.4, 0.5, 0);
-    robot3d.add(support, bille);
-    // 5. LED 1 et LED 2 de la carte mCore, aux positions de la vue de dessus (LEDS_PHOTO), lumineuses une fois allumees
+    // 6. Boitier de piles noir sur le plateau, quatre entretoises en laiton (25 mm) qui portent le boitier mCore
+    boite(5.8, 1.9, 5.8, noir, -0.6, PLAT + 0.95, 0);
+    const [cAv, cG] = versXZ(65, 72), [cAr, cD] = versXZ(290, 345), BAS_C = PLAT + 2.5, HAUT = 9.0;
+    for (const x of [cAr + 0.7, cAv - 0.7]) for (const z of [cG + 0.6, cD - 0.6]) cylindre(0.25, 2.5, laiton, x, PLAT + 1.25, z);
+    // 7. Boitier mCore transparent : carte dedans (ports RJ25 jaunes et bleus, LED), capot vu de dessus = photo
+    const cx = (cAv + cAr) / 2, cz = (cG + cD) / 2, lx = cAv - cAr, lz = cD - cG;
+    boite(lx - 0.3, 0.16, lz - 0.3, mat('#2b3138', { roughness: 0.7 }), cx, BAS_C + 0.35, cz);
+    for (const [x, z, c] of [[5.0, -3.1, '#f4c21b'], [3.4, -3.1, '#2a7fe0'], [5.0, 3.3, '#f4c21b'], [3.4, 3.3, '#2a7fe0']]) {
+        boite(1.2, 0.9, 1.0, mat(c, { roughness: 0.5 }), x, BAS_C + 0.9, z);
+    }
+    const capot = new THREE.Mesh(new THREE.BoxGeometry(lx, HAUT - BAS_C - 0.02, lz), new THREE.MeshPhysicalMaterial({
+        color: '#eef3f7', transparent: true, opacity: 0.32, roughness: 0.15, metalness: 0, clearcoat: 1, depthWrite: false }));
+    capot.position.set(cx, (BAS_C + HAUT) / 2, cz);
+    robot3d.add(capot);
+    const poserPhoto = () => {
+        const tex = new THREE.Texture(v.photo);
+        tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true;
+        robot3d.add(facePhoto(tex, [65, 72, 290, 345], versXZ, HAUT + 0.01));
+    };
+    if (v.photo.complete && v.photo.naturalWidth) poserPhoto(); else v.photo.addEventListener('load', poserPhoto, { once: true });
+    // 8. LED 1 et LED 2 de la carte mCore, aux positions de la vue de dessus (LEDS_PHOTO), lumineuses une fois allumees
     ledsMesh = [];
     for (const [px, py] of v.LEDS_PHOTO) {
         const [X, Z] = versXZ(px, py);
         const led = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat('#3a4048', { roughness: 0.25 }));
-        led.position.set(X, HAUT + 0.08, Z);
+        led.position.set(X, HAUT + 0.05, Z);
         robot3d.add(led);
         ledsMesh.push(led);
     }

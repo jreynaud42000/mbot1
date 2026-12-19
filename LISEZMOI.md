@@ -91,8 +91,12 @@ Sur le site statique, il n'y a pas de serveur : blocs, simulateur, mode direct e
 - **Piste façon vrai pack** (maquette C) : fond crème papier (#f2eee5), relief en gris plus marqués, joints des dalles
   en puzzle (deux tenons par bord, à côté de la ligne ; encoches sur le pourtour), dessinés en « darken » pour ne jamais
   couper la ligne. Vérifié : les capteurs de ligne ne prennent ni le fond, ni les joints, ni le relief pour la ligne.
-- **Robot 3D réaliste** (maquette A) : photo plaquée sur le dessus d'un châssis en aluminium bleu, capteur à ultrasons,
-  pneus à crampons, roulette, LED qui brillent ; matériaux physiques, reflets (environnement en dégradé), contre-jour bleuté.
+- **Robot 3D fidèle à la notice mBot V1** (maquette B, déc. 2026) : châssis ouvert en aluminium bleu (flancs à « M »,
+  oreilles percées, plaque avant au sourire), deux moteurs jaunes, capteur à ultrasons noir à deux yeux chromés,
+  suiveur de ligne et mini-roulette dessous, boîtier de piles noir, quatre entretoises en laiton de 25 mm, boîtier
+  mCore transparent (carte, ports RJ25 jaunes et bleus, photo de dessus sur le capot), roues à moyeux blancs percés
+  (on les voit tourner), 2 LED qui brillent ; 9 cm de haut. Seul le dessin change : simulation, capteurs et collisions
+  sont identiques. Matériaux physiques, reflets (environnement en dégradé), contre-jour bleuté.
 - **Déplacement 3D lissé** : le robot dessiné rejoint la position calculée en ~0,1 s et ses roues tournent ; sans lissage
   si le système demande moins d'animations. La simulation et les capteurs ne changent pas. Vue 3D pilotable au clavier
   (flèches, + et -).
