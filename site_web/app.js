@@ -43,6 +43,7 @@
         'Son': '#7B2E2E',
         'Ports RJ25': '#6B7280',
         'Ordinateur': '#607610',
+        'IA': '#607610',               // reconnaissance d'images et de sons (ia_mbot1.js), vert olive du micro:bit
         'Scène': '#2563EB',            // extension « Scène » (scene.js), comme l'editeur Maqueen
         'Variables': '#A10D6E',
         'Maths': '#6A244E',
@@ -141,6 +142,16 @@
                 titre('Console (câble USB)', true),
                 bloc('mb_print', { TEXTE: txt('mesure') }),
                 bloc('mb_print', { TEXTE: { block: { type: 'text_join', inputs: { ADD0: txt('distance : '), ADD1: { block: { type: 'mb_distance' } } } } } }),
+            ] },
+            // IA (dec. 2026, reprise d'EasyBloc micro:bit) : la fenetre IA reconnait, les blocs recoivent le nom de la classe.
+            { kind: 'category', name: 'IA', contents: [
+                { kind: 'button', text: 'Ouvrir la fenêtre IA', callbackKey: 'MB_OUVRIR_IA', 'web-class': 'eb-creer' },
+                titre('Reconnaissance (caméra, micro)'),
+                bloc('ia_lorsque_reconnu'), bloc('ia_classe_est'), bloc('ia_derniere_classe'), bloc('ia_confiance'),
+                titre('Caméra et micro de l\'ordinateur'),
+                bloc('ia_camera'), bloc('ia_micro'),
+                titre('QR codes et codes-barres'),
+                bloc('ia_qr_lorsque_lu'), bloc('ia_qr_visible'), bloc('ia_qr_texte'),
             ] },
             // Extension « Scène » (Fichier > Extensions) : retiree de la colonne tant qu'elle n'est pas cochee.
             { kind: 'category', name: 'Scène', contents: [
@@ -337,6 +348,7 @@
     // de la partie visible du programme (le bloc « pour faire quelque chose » quitte donc la colonne).
     (function boutonsCreerR4() {
         const enJson = defs => { try { return Blockly.utils.toolbox.convertFlyoutDefToJsonArray(defs); } catch (e) { return []; } };
+        ws.registerButtonCallback('MB_OUVRIR_IA', () => { if (window.ouvrirPanneauIA) window.ouvrirPanneauIA(); });
         ws.registerButtonCallback('EB_CREER_VARIABLE', () => Blockly.Variables.createVariableButtonHandler(ws));
         ws.registerButtonCallback('EB_CREER_FONCTION', () => {
             Blockly.dialog.prompt('Nom de la nouvelle fonction :', '', nom => {
@@ -453,7 +465,8 @@
         majCode();
         // « Ma piste » (dalles) est enregistree avec le programme quand c'est la piste choisie
         const etat = JSON.stringify({ nom: nomProgramme(), blocs: Blockly.serialization.workspaces.save(ws), piste: window.Simulateur.exporterPiste(),
-                                      extensions: sceneActive ? ['scene'] : [] });
+                                      extensions: sceneActive ? ['scene'] : [],
+                                      ia: window.iaImmediat ? window.iaImmediat.annexePy() : '' });
         const contenu = codeArduino + '\n' + MARQUE + enBase64(etat) + '\n';
         const lien = document.createElement('a');
         lien.href = URL.createObjectURL(new Blob([contenu], { type: 'text/plain;charset=utf-8' }));
@@ -469,6 +482,7 @@
         for (const b of ws.getAllBlocks(false)) if (!b.isEnabled()) b.__griseAuto = true;   // grises par l'editeur avant l'enregistrement
         if (etat.nom) $('nom-fichier').value = etat.nom;
         if (etat.piste) window.Simulateur.importerPiste(etat.piste);
+        if (etat.ia && window.iaImmediat) window.iaImmediat.lireAnnexePy(etat.ia);   // apprentissage de la fenetre IA
         // Programme avec l'extension « Scène » (ou des blocs « Scène ») : elle est activee pour qu'ils restent dans la colonne.
         if (!sceneActive && ((etat.extensions || []).includes('scene') || aDesBlocsScene())) activerScene(true);
         majScene();
@@ -744,6 +758,7 @@
         if (exemple) afficherExempleEnBlocs(exemple);   // apres l'ouverture : Blockly mesure son conteneur, qui doit etre visible
         $('aide-fermer').focus();
     }
+    window.ouvrirAideMbot1 = (titre, html) => ouvrirAide(titre, html);   // aide de la fenetre IA (ia_mbot1.js)
     const fermerAide = () => $('aide-bloc').classList.remove('ouvert');
     $('aide-fermer').addEventListener('click', fermerAide);
     $('aide-bloc').addEventListener('keydown', e => { if (e.key === 'Escape') fermerAide(); });
@@ -888,6 +903,9 @@
             } catch (e) { cpp = ''; }
             if (b.type === 'mb_demarrage') cpp = 'void setup() {\n  // les blocs placés dessous\n}';
             else if (b.type.startsWith('scene_')) cpp = '';   // simulation seulement : rien sur le robot
+            else if (b.type === 'ia_lorsque_reconnu' || b.type === 'ia_qr_lorsque_lu') {
+                cpp = Object.entries(Arduino.definitions_).filter(([k]) => k.startsWith('f__ia_')).map(([, d]) => d)[0] || '';
+            }
             majCode();   // le generateur C++ est partage : on le remet sur le vrai programme
             ouvrirAide('Aide : ' + b.toString(Infinity, '…'),
                 '<p>' + echapper(aide || 'Pas d\'aide pour ce bloc.') + '</p>' +

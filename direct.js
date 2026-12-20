@@ -123,13 +123,17 @@
         const gestionnaires = [];
         // Scene a lutins (scene.js) : elle reste dessinee sur l'ordinateur pendant que le vrai robot roule.
         const scene = window.EB_scene ? window.EB_scene.creerPilote({ dormir, verifier }) : null;
+        // IA (ia_mbot1.js) : resultats de la fenetre IA (camera, micro, QR codes) et chapeaux « lorsque l'IA reconnait ».
+        const ia = window.EB_ia ? window.EB_ia.creerPilote({ dormir, verifier }) : null;
 
         const R = Object.assign({}, AIDES, {
             sur(evenement, cle, fn) {
                 if (evenement === 'scene') { if (scene) scene.sur(cle, fn); }
+                else if (evenement === 'ia') { if (ia) ia.sur(cle, fn); }
                 else gestionnaires.push(fn);
             },
             scene,
+            ia,
             pas: () => (scene ? scene.pas() : dormir(0)),
             attendre: (s) => dormir(Number(s) * 1000),
 
@@ -183,11 +187,12 @@
                     console_('Erreur dans le programme : ' + (e && e.message ? e.message : e) + '.', 'err');
                     if (e && /ne répond pas/.test(e.message)) console_('Le robot contient-il le microprogramme du mode direct ? (fenêtre « Envoyer au robot »)', 'err');
                 });
-                // Avec des blocs « quand… » de la scene, le programme ecoute la scene jusqu'a ce qu'on l'arrete.
-                Promise.all(gestionnaires.map(tache).concat(scene ? [tache(() => scene.demarrer(tache))] : [])).then(() => { if (execution && execution.run === run) { console_('Programme terminé (mode direct).', 'info'); arreter(); } });
+                // Avec des blocs « quand… » de la scene ou de l'IA, le programme ecoute jusqu'a ce qu'on l'arrete.
+                Promise.all(gestionnaires.map(tache).concat(scene ? [tache(() => scene.demarrer(tache))] : [],
+                                                            ia ? [tache(() => ia.demarrer(tache))] : [])).then(() => { if (execution && execution.run === run) { console_('Programme terminé (mode direct).', 'info'); arreter(); } });
                 return true;
             },
-            arreter() { run.actif = false; if (scene) scene.arreter(); for (const fin of Array.from(run.attentes)) fin(); },
+            arreter() { run.actif = false; if (scene) scene.arreter(); if (ia) ia.arreter(); for (const fin of Array.from(run.attentes)) fin(); },
         };
     }
 

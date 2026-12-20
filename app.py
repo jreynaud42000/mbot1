@@ -132,7 +132,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     """Sert les fichiers en interdisant leur mise en cache, et compile les programmes (POST)."""
 
     extensions_map = dict(http.server.SimpleHTTPRequestHandler.extensions_map,
-                          **{".js": "text/javascript", ".ino": "text/plain; charset=utf-8"})
+                          **{".js": "text/javascript", ".ino": "text/plain; charset=utf-8",
+                             ".mjs": "text/javascript", ".wasm": "application/wasm"})   # MediaPipe (IA, lib/mediapipe)
 
     def end_headers(self):
         # Sans ces en-tetes, le navigateur ressert un ancien fichier .js apres modification.

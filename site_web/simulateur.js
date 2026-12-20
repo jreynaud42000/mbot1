@@ -594,13 +594,17 @@
         const fixer = (g, d) => { robot.cibleG = borne(g); robot.cibleD = borne(d); };
         // Scene a lutins (scene.js, extension « Scène ») : son pilote suit l'horloge du simulateur.
         const scene = window.EB_scene ? window.EB_scene.creerPilote({ dormir, verifier }) : null;
+        // IA (ia_mbot1.js) : resultats de la fenetre IA (camera, micro, QR codes) et chapeaux « lorsque l'IA reconnait ».
+        const ia = window.EB_ia ? window.EB_ia.creerPilote({ dormir, verifier }) : null;
 
         const R = Object.assign({}, AIDES, {
             sur(evenement, cle, fn) {
                 if (evenement === 'scene') { if (scene) scene.sur(cle, fn); }
+                else if (evenement === 'ia') { if (ia) ia.sur(cle, fn); }
                 else run.gestionnaires.push({ evenement, cle, fn });
             },
             scene,
+            ia,
             pas: () => (scene ? scene.pas() : dormir(0)),
             attendre: (s) => dormir(Number(s) * 1000),
 
@@ -655,11 +659,13 @@
                     tache(g.fn).finally(() => run.enCours.delete(g));
                 }
                 if (scene) tache(() => scene.demarrer(tache));   // clics, touches et contacts de la scene
+                if (ia) tache(() => ia.demarrer(tache));         // classes reconnues par l'IA
                 return true;
             },
             arreter() {
                 run.actif = false;
                 if (scene) scene.arreter();
+                if (ia) ia.arreter();
                 for (const fin of Array.from(run.attentes)) fin();
                 fixer(0, 0);
                 arreterSon();

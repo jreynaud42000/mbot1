@@ -624,6 +624,239 @@
     :root:not([data-theme="light"]) #tuto-bulle button.lien { background: none; color: #adb5bd; }
     :root[data-contrast="high"] #tuto-bulle.tuto-bulle { border: 3px solid #000; box-shadow: none; }
     :root:not([data-theme="light"])[data-contrast="high"] #tuto-bulle.tuto-bulle { border-color: #fff; background: #000; }
+    /* ═══ IA (dec. 2026) : fenetre reprise d'EasyBloc micro:bit (ia.js, ia-immediat.js, ia-son-immediat.js) ═══ */
+    #ia-panneau.replie { display: none !important; }
+    #aide-bloc { z-index: 9000; }   /* l'aide de l'IA (?) s'ouvre au-dessus de la fenetre IA (z-index 8000) */
+    /* IA : barre en bas, meme gabarit que la console (frere de #main-container). */
+    #ia-panneau { flex: 0 0 auto; display: flex; flex-direction: column; box-sizing: border-box;
+        padding: 8px 12px 10px; max-height: 42vh; overflow: auto;
+        background: var(--fond-code); color: var(--texte-code); border-top: 2px solid var(--fond-chrome); }
+    :root[data-contrast="high"] #ia-panneau { border-top-color: #ffffff; }
+    #ia-entete { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    #ia-entete h3 { margin: 0; color: #ff7a33; font-size: 13px; text-transform: uppercase; flex: 0 0 auto; }
+    #ia-seuil-groupe { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+    #ia-seuil { width: 120px; }
+    #ia-carte-label { font-size: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+    #ia-etat-carte { flex: 1 1 auto; min-width: 0; font-size: 11px; color: #b8b8b8; }
+    #ia-boutons { display: flex; gap: 6px; flex: 0 0 auto; }
+    #ia-boutons button { font-size: 12px; padding: 4px 10px; margin: 0; background: #4a4a4a; }
+    #ia-boutons button:hover { background: #5e5e5e; }
+    #ia-colonnes { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+    .ia-colonne { flex: 1 1 320px; min-width: 280px; }
+    .ia-colonne h4 { margin: 0 0 6px; font-size: 13px; color: #b8b8b8; }
+    .ia-modele, .ia-actions { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
+    .ia-url { flex: 1 1 auto; min-width: 0; padding: 5px 8px; font-size: 12px; border-radius: 4px;
+        background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); }
+    .ia-colonne button { font-size: 12px; padding: 4px 10px; margin: 0; background: #4a4a4a; }
+    .ia-colonne button:hover:not(:disabled) { background: #5e5e5e; }
+    .ia-colonne button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .ia-colonne button.en-marche { background: #c0392b; }
+    .ia-statut { flex: 1 1 auto; min-width: 0; font-size: 11px; color: #b8b8b8; }
+    .ia-apercu { width: 160px; height: 120px; object-fit: cover; transform: scaleX(-1); border-radius: 4px;
+        background: #000; display: block; margin-bottom: 6px; }
+    .ia-classe { display: grid; grid-template-columns: minmax(80px, 30%) 1fr 42px; gap: 8px; align-items: center;
+        font-size: 12px; margin: 3px 0; }
+    .ia-classe-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ia-classe-barre { height: 10px; background: var(--fond-saisie); border: 1px solid var(--bordure-chrome);
+        border-radius: 5px; overflow: hidden; }
+    .ia-classe-barre > i { display: block; height: 100%; width: 0; background: #5d6d7e; }
+    .ia-classe.retenue .ia-classe-barre > i { background: #2ecc71; }
+    .ia-classe.retenue .ia-classe-nom { font-weight: bold; color: #2ecc71; }
+    .ia-classe-pct { text-align: right; color: #b8b8b8; }
+    .ia-creer { margin-top: 8px; font-size: 12px; }
+    .ia-creer > summary { cursor: pointer; color: #b8b8b8; user-select: none; }
+    .ia-creer-aide { margin: 6px 0; color: #b8b8b8; font-size: 11px; }
+    .ia-ex { display: grid; grid-template-columns: 1fr 34px auto auto; gap: 6px; align-items: center; margin: 4px 0; }
+    .ia-ex-nom { min-width: 0; padding: 4px 8px; font-size: 12px; border-radius: 4px;
+        background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); }
+    .ia-ex-nom:disabled { opacity: 0.7; }
+    .ia-ex-n { text-align: right; color: #b8b8b8; }
+    .ia-ex-capt.enregistre { background: #c0392b; }
+    .ia-creer-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .ia-creer-statut { margin-top: 6px; font-size: 11px; color: #b8b8b8; min-height: 1.2em; }
+    /* Apprentissage immediat et QR codes (ia-immediat.js) */
+    .ia-imm-ex { grid-template-columns: 1fr 34px auto auto auto; }
+    .ia-imm-ex.sans-images { grid-template-columns: 1fr 34px auto auto; }
+    /* Vignettes des exemples, sous la ligne de leur classe ; un clic supprime l'exemple. */
+    .ia-imm-vignettes { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 3px; max-height: 82px; overflow-y: auto; }
+    .ia-imm-vignettes:empty { display: none; }
+    .ia-imm-vignette { position: relative; width: 48px; height: 36px; padding: 0; margin: 0; border: 1px solid var(--bordure-chrome);
+        border-radius: 3px; background: #1b1d21; color: #888; font-size: 16px; line-height: 34px; cursor: pointer; overflow: hidden; }
+    .ia-imm-vignette > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .ia-imm-vignette:hover::after, .ia-imm-vignette:focus-visible::after { content: '✕'; position: absolute; inset: 0;
+        background: rgba(192, 57, 43, 0.75); color: #fff; font-size: 18px; line-height: 34px; text-align: center; }
+    /* Jauge du micro (sons et mots) */
+    .ia-imm-niveau { width: 160px; height: 10px; margin-bottom: 6px; border-radius: 5px; overflow: hidden;
+        background: var(--fond-saisie); border: 1px solid var(--bordure-chrome); }
+    .ia-imm-niveau.replie { display: none; }
+    .ia-imm-niveau > i { display: block; height: 100%; width: 0; background: #5d6d7e; transition: width 60ms linear; }
+    .ia-imm-niveau.son > i { background: #2ecc71; }
+    .ia-imm-type-label { font-size: 12px; display: flex; align-items: center; gap: 6px; flex: 1 1 auto; }
+    .ia-imm-type { font-size: 12px; padding: 3px 6px; border-radius: 4px;
+        background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); }
+    .ia-colonne button.ia-imm-camera.en-marche { background: #c0392b; }
+    .ia-imm-cadre { position: relative; width: 160px; height: 120px; margin-bottom: 6px; border-radius: 4px; overflow: hidden; background: #000; }
+    .ia-imm-cadre.replie { display: none; }
+    .ia-imm-cadre > video, .ia-imm-cadre > canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+    .ia-imm-cadre > video { object-fit: fill; }
+    .ia-qr-texte { font-size: 12px; color: #b8b8b8; min-height: 1.2em; word-break: break-all; }
+    .ia-qr-texte.vu { color: #2ecc71; font-weight: bold; }
+    .ia-qr-image { display: block; width: 160px; height: 160px; image-rendering: pixelated; margin-top: 6px; }
+    .ia-qr-image.replie { display: none; }
+    /* Planche de QR codes (ia-immediat.js : imprimerPlancheQR) */
+    .ia-qr-liste { display: block; box-sizing: border-box; width: 100%; max-width: 520px; margin: 4px 0 8px; padding: 8px 10px; resize: vertical;
+        background: var(--fond-saisie); color: var(--texte-saisie); border: 1px solid var(--bordure-chrome); border-radius: 6px;
+        font: 13px/1.4 Consolas, "DejaVu Sans Mono", monospace; }
+    .ia-qr-planche-options { flex-wrap: wrap; gap: 10px; align-items: center; }
+    .ia-qr-planche-options label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+    .ia-qr-planche-statut { display: block; min-height: 1.2em; margin-top: 6px; font-size: 12px; color: var(--ia-doux, #b8b8b8); }
+    /* ═══ Fenetre IA (oct. 2026, sur le modele de la version Arduino R4) : le bouton IA ouvre une fenetre centree sur un
+       voile. Bandeau titre (il suit le type d'apprentissage), onglets (apprentissage immediat, modeles Teachable Machine
+       camera et micro, QR codes), contenu, pied (Tout effacer, seuil, envoi a la carte, Termine). Apprentissage immediat :
+       pastilles du type, une carte par classe a gauche (Une photo / Plusieurs photos / Ajouter des images, ou Enregistrer
+       pour les sons), camera, test et aide a droite. Couleurs : --texte-code (clair / sombre) par color-mix ; contraste
+       eleve : bords pleins. Comportement : fin d'ia.js (onglets, pastilles, pied, fermeture) et ia-immediat.js (cartes). */
+    #ia-panneau { --ia-or: #607610; --ia-or-vif: #8aa82a; --ia-or-texte: #b5d15a;   /* vert olive de la categorie IA (dec. 2026) */
+        --ia-doux: color-mix(in srgb, var(--texte-code) 64%, transparent);
+        --ia-trait: color-mix(in srgb, var(--texte-code) 16%, transparent);
+        --ia-trait-fort: color-mix(in srgb, var(--texte-code) 32%, transparent);
+        --ia-fond-carte: color-mix(in srgb, var(--texte-code) 4%, transparent); }
+    :root[data-theme="light"] #ia-panneau { --ia-or-texte: #4d5f0c; }
+    :root #ia-panneau { position: fixed; inset: 0; z-index: 8000; display: flex; align-items: center; justify-content: center;
+        padding: 16px; max-height: none; overflow: hidden; background: rgba(0, 0, 0, 0.5); border: none; }
+    #ia-fenetre { display: flex; flex-direction: column; width: min(1140px, 100%); max-height: 100%; border-radius: 12px; overflow: hidden;
+        background: var(--ec-code, var(--fond-code)); color: var(--texte-code); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); }
+    :root[data-contrast="high"] #ia-fenetre { border: 3px solid var(--ec-code-bord); box-shadow: none; }
+    #ia-entete { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: nowrap; gap: 12px; padding: 12px 16px 12px 22px;
+        background: var(--ia-or); color: #fff; }
+    #ia-entete h3 { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0; color: #fff; font-size: 18px;
+        text-transform: none; letter-spacing: 0; }
+    #ia-boutons button { background: rgba(255, 255, 255, 0.18); color: #fff; border: none; border-radius: 8px; padding: 5px 11px; }
+    #ia-boutons button:hover { background: rgba(255, 255, 255, 0.32); }
+    #ia-onglets { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 2px; padding: 0 16px; border-bottom: 1px solid var(--ia-trait); }
+    #ia-onglets .ia-onglet { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 11px 12px 8px; font-size: 13px;
+        background: transparent; color: var(--ia-doux); border: none; border-bottom: 3px solid transparent; border-radius: 0; }
+    #ia-onglets .ia-onglet:hover { background: var(--ia-fond-carte); color: var(--texte-code); }
+    #ia-onglets .ia-onglet.actif { color: var(--texte-code); border-bottom-color: var(--ia-or-vif); }
+    #ia-onglets .ia-onglet[hidden] { display: none; }   /* onglets Teachable Machine caches tant que la case n'est pas cochee (ia.js) */
+    .ia-imm-option { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 12px; color: var(--ia-doux); cursor: pointer; }
+    .ia-imm-option[hidden] { display: none; }   /* case Teachable Machine hors mode administrateur (ia.js) */
+    .ia-imm-option input { margin: 0; cursor: pointer; }
+    .ia-onglet-point { width: 8px; height: 8px; border-radius: 50%; }
+    .ia-onglet-point[data-etat="pret"] { background: #339af0; }
+    .ia-onglet-point[data-etat="marche"] { background: #40c057; }
+    #btn-vue-ia.ia-en-marche { box-shadow: inset 0 -3px 0 #40c057; }
+    #ia-colonnes { display: block; flex: 1 1 auto; min-height: 0; overflow: auto; margin: 0; padding: 18px 22px; }
+    #ia-colonnes > .ia-colonne { display: none; min-width: 0; margin: 0; padding: 0; background: transparent; border: none; border-radius: 0; }
+    #ia-panneau[data-onglet="immediat"] .ia-colonne[data-genre="immediat"], #ia-panneau[data-onglet="vision"] .ia-colonne[data-genre="vision"],
+    #ia-panneau[data-onglet="son"] .ia-colonne[data-genre="son"], #ia-panneau[data-onglet="qr"] .ia-colonne[data-genre="qr"] { display: block; }
+    .ia-colonne > h4 { display: none; }
+    .ia-colonne[data-genre="vision"], .ia-colonne[data-genre="son"], .ia-colonne[data-genre="qr"] { max-width: 760px; }
+    .ia-intro { margin: 0 0 12px; font-size: 14px; line-height: 1.45; color: var(--ia-doux); }
+    #ia-pied { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; padding: 12px 22px;
+        border-top: 1px solid var(--ia-trait); background: var(--ia-fond-carte); }
+    #ia-pied button { margin: 0; border-radius: 8px; font-size: 14px; }
+    #ia-pied .ia-imm-exporter, #ia-pied .ia-imm-importer { display: inline-flex; align-items: center; gap: 6px; }
+    #ia-panneau button:has(> .ia-icone) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    #ia-panneau .ia-icone { flex: 0 0 auto; }
+    #ia-pied .ia-pied-effacer { padding: 8px 16px; background: transparent; color: var(--texte-code); border: 1px solid var(--ia-trait-fort); }
+    #ia-pied .ia-pied-effacer:hover { background: var(--ia-fond-carte); }
+    #ia-panneau:not([data-onglet="immediat"]) .ia-pied-effacer { visibility: hidden; transition: none; }
+    #ia-pied .ia-pied-termine { margin-left: auto; padding: 9px 22px; font-size: 15px; background: var(--ia-or); color: #fff; border: none; }
+    #ia-pied .ia-pied-termine:hover { background: #b33a00; }
+    #ia-seuil-groupe { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; margin-top: 10px; }
+    #ia-seuil { accent-color: var(--ia-or-vif); flex: 1 1 60px; min-width: 60px; margin: 0; }
+    #ia-seuil-groupe > label { white-space: nowrap; }
+    #ia-seuil-groupe .ia-pilule { flex: 0 0 auto; }
+    .ia-seuil-aide { flex-basis: 100%; font-size: 12px; color: var(--ia-doux); }
+    #ia-panneau[data-onglet="qr"] #ia-seuil-groupe { display: none; }
+    /* Trait du seuil sur chaque barre (--ia-seuil mis a jour par ia.js) : la classe est retenue quand sa barre le depasse */
+    .ia-classe-barre { position: relative; }
+    .ia-classe-barre::after { content: ''; position: absolute; top: -2px; bottom: -2px; left: var(--ia-seuil, 80%); width: 2px;
+        margin-left: -1px; background: var(--ia-or-texte); pointer-events: none; }
+    .ia-pilule { display: inline-block; min-width: 3.4em; text-align: center; padding: 1px 9px; border-radius: 999px; font-size: 12px;
+        background: color-mix(in srgb, var(--ia-or-vif) 20%, transparent); color: var(--texte-code); }
+    #ia-carte-label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+    #ia-vers-carte { appearance: none; -webkit-appearance: none; position: relative; width: 34px; height: 20px; margin: 0; flex: 0 0 auto;
+        border-radius: 999px; background: color-mix(in srgb, var(--texte-code) 28%, transparent); cursor: pointer; transition: background .15s; }
+    #ia-vers-carte::before { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+    #ia-vers-carte:checked { background: var(--ia-or-vif); }
+    #ia-vers-carte:checked::before { left: 16px; }
+    #ia-vers-carte:focus-visible { outline: 2px solid var(--ia-or-vif); outline-offset: 2px; }
+    #ia-etat-carte { flex: 0 1 auto; }
+    /* Bouton « Envoyer à la carte » a deux etats (dec. 2026) : contour a l'arret, plein pendant l'envoi */
+    #ia-pied #ia-envoi-carte { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+        border-radius: 8px; background: transparent; color: var(--ia-or-texte); border: 1.5px solid var(--ia-or-vif); margin: 0; }
+    #ia-pied #ia-envoi-carte:hover { background: color-mix(in srgb, var(--ia-or-vif) 14%, transparent); }
+    #ia-pied #ia-envoi-carte[aria-pressed="true"] { background: var(--ia-or); border-color: var(--ia-or); color: #fff; }
+    #ia-pied #ia-envoi-carte:focus-visible { outline: 2px solid var(--ia-or-vif); outline-offset: 2px; }
+    .ia-envoi-puce { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .55; flex: 0 0 auto; }
+    #ia-envoi-carte[aria-pressed="true"] .ia-envoi-puce { background: #d3f36b; opacity: 1; }
+    /* Case « Mode miroir » (dec. 2026) : decochee, l'image de la camera n'est plus retournee */
+    .ia-miroir-option { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ia-doux); cursor: pointer; }
+    .type-sons .ia-miroir-option { display: none; }
+    #ia-panneau.sans-miroir .ia-imm-cadre > video, #ia-panneau.sans-miroir .ia-imm-cadre > canvas,
+    #ia-panneau.sans-miroir .ia-apercu { transform: none; }
+    /* Boutons, champs et barres des onglets */
+    .ia-colonne button { border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600; background: transparent;
+        color: var(--texte-code); border: 1px solid var(--ia-trait-fort); }
+    .ia-colonne button:hover:not(:disabled) { background: color-mix(in srgb, var(--texte-code) 9%, transparent); }
+    .ia-colonne button:disabled { opacity: 0.45; }
+    .ia-colonne button.ia-demarrer { background: var(--ia-or); border-color: var(--ia-or); color: #fff; }
+    .ia-colonne button.ia-demarrer:hover:not(:disabled) { background: #b33a00; }
+    .ia-colonne button.en-marche, .ia-colonne button.ia-demarrer.en-marche, .ia-colonne button.ia-imm-camera.en-marche,
+    .ia-colonne button.enregistre { background: #e03131; border-color: #e03131; color: #fff; }
+    .ia-url, .ia-ex-nom, .ia-imm-type { border-radius: 8px !important; }
+    .ia-url { font-size: 13px !important; padding: 7px 10px !important; }
+    .ia-statut, .ia-creer-aide, .ia-ex-n, .ia-classe-pct, .ia-creer > summary { color: var(--ia-doux); }
+    .ia-statut { font-size: 13px; }
+    .ia-classe { font-size: 13px; }
+    .ia-classe-barre { height: 9px; border: none; border-radius: 999px; background: color-mix(in srgb, var(--texte-code) 13%, transparent); }
+    .ia-classe-barre > i { border-radius: 999px; background: color-mix(in srgb, var(--texte-code) 38%, transparent); }
+    .ia-classe.retenue .ia-classe-barre > i { background: var(--ia-or-vif); }
+    .ia-classe.retenue .ia-classe-nom { color: var(--ia-or-texte); }
+    .ia-apercu, .ia-imm-vignette { border-radius: 8px; }
+    /* Apprentissage immediat */
+    .ia-imm-choix { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; }
+    .ia-imm-choix-titre { font-size: 14px; }
+    .ia-imm-type-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .ia-imm-pastilles { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ia-colonne button.ia-pastille { border-radius: 999px; padding: 7px 16px; font-size: 14px; color: var(--ia-or-texte); border-color: var(--ia-or-vif); }
+    .ia-colonne button.ia-pastille[aria-pressed="true"] { background: var(--ia-or); border-color: var(--ia-or); color: #fff; }
+    .ia-imm-grille { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+    @media (max-width: 760px) { .ia-imm-grille { grid-template-columns: minmax(0, 1fr); } }
+    .ia-creer-classes { display: flex; flex-direction: column; gap: 12px; }
+    .ia-colonne .ia-imm-ex { display: block; margin: 0; padding: 14px 18px; border: 1px solid var(--ia-trait); border-radius: 10px; background: var(--ia-fond-carte); }
+    .ia-ex-haut { display: flex; align-items: center; gap: 8px; }
+    .ia-colonne .ia-ex-nom { flex: 1 1 auto; min-width: 0; font-size: 17px; font-weight: 600; padding: 3px 6px;
+        background: transparent; color: var(--texte-code); border: 1px solid transparent; }
+    .ia-colonne .ia-ex-nom:hover, .ia-colonne .ia-ex-nom:focus { border-color: var(--ia-trait-fort); }
+    .ia-ex-compte { flex: 0 0 auto; font-size: 13px; color: var(--ia-doux); white-space: nowrap; margin-right: 4px; }
+    .ia-ex-compte .ia-ex-n { color: inherit; }
+    .ia-colonne button.ia-ex-icone { padding: 3px 7px; font-size: 15px; font-weight: normal; border-color: transparent; background: transparent; }
+    .ia-ex-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .ia-ex-actions button { padding: 7px 12px; font-size: 14px; color: var(--ia-or-texte) !important; border-color: var(--ia-or-vif) !important; }
+    .ia-colonne .ia-ex-actions button.enregistre { color: #fff !important; }
+    .ia-colonne .ia-imm-vignettes { margin-top: 10px; max-height: 84px; }
+    .ia-colonne button.ia-ajouter-classe { margin-top: 12px; padding: 8px 16px; font-size: 14px; color: var(--ia-or-texte); border: 1px dashed var(--ia-or-vif); }
+    .ia-imm-note { margin: 14px 0 8px; font-size: 13px; color: var(--ia-doux); }
+    .ia-creer-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .ia-colonne .ia-imm-cadre { position: relative; width: 100%; height: auto; aspect-ratio: 16 / 10; margin: 0; border-radius: 8px; background: #111; }
+    .ia-imm-cadre.eteint > video, .ia-imm-cadre.eteint > canvas { visibility: hidden; }
+    .ia-imm-cadre-vide { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; color: #8a8a8a; font-size: 13px; }
+    .ia-imm-cadre.eteint > .ia-imm-cadre-vide { display: flex; }
+    .ia-colonne.type-sons .ia-imm-cadre { display: none; }
+    .ia-colonne .ia-imm-niveau { width: 100%; height: 14px; margin: 0 0 6px; }
+    .ia-imm-capteur { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 10px 0 12px; }
+    .ia-colonne .ia-creer-statut { flex: 1 1 160px; margin: 0; font-size: 14px; line-height: 1.4; color: var(--texte-code); min-height: 0; }
+    .ia-imm-test { padding-top: 12px; border-top: 1px solid var(--ia-trait); }
+    .ia-imm-test .ia-classes { margin-top: 8px; }
+    .ia-colonne .ia-imm-droite .ia-creer-aide, .ia-imm-prive { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: var(--ia-doux); }
+    :root[data-contrast="high"] .ia-colonne .ia-imm-ex { background: transparent; border: 2px solid var(--ec-code-bord); }
+    :root[data-contrast="high"] .ia-colonne button, :root[data-contrast="high"] #ia-pied .ia-pied-effacer { border: 2px solid var(--texte-code); }
+    :root[data-contrast="high"] .ia-statut, :root[data-contrast="high"] .ia-creer-aide, :root[data-contrast="high"] .ia-imm-prive,
+    :root[data-contrast="high"] .ia-imm-note, :root[data-contrast="high"] .ia-ex-compte, :root[data-contrast="high"] .ia-intro,
+    :root[data-contrast="high"] #ia-onglets .ia-onglet { color: var(--texte-code); }
   </style>
 </head>
 <body>
@@ -681,6 +914,7 @@
     <button class="tb-btn vue" id="btn-vue-simu" title="Afficher / masquer la simulation">Simulation</button>
     <button class="tb-btn vue" id="btn-vue-code" title="Afficher / masquer le code C++">Code</button>
     <button class="tb-btn vue" id="btn-vue-console" title="Afficher / masquer la console"><span class="voyant" id="voyant-robot" title="Robot non connecté"></span>Console</button>
+    <button class="tb-btn vue inactif" id="btn-vue-ia" title="IA : reconnaissance d'images, de gestes et de sons (caméra et micro de l'ordinateur)" aria-label="Afficher ou masquer la fenêtre IA">IA</button>
 
     <div id="tb-droite">
       <div class="tb-dropdown" id="groupe-envoi">
@@ -868,6 +1102,162 @@
   </div>
 
   <!-- Exercices pas a pas (exercices.js, exercices_mbot1.js) -->
+  <!-- IA : reconnaissance d'images (camera) et de sons (micro) avec des modeles
+       Teachable Machine. Le moteur est dans ia.js ; les resultats pilotent les
+       blocs « IA » (simulateur, mode direct et robot programme, via le cable USB : ia_mbot1.js). -->
+  <section id="ia-panneau" class="replie" data-onglet="immediat" aria-label="Intelligence artificielle">
+   <div id="ia-fenetre" role="dialog" aria-modal="true" aria-labelledby="ia-fenetre-titre">
+    <div id="ia-entete">
+      <h3 id="ia-fenetre-titre"><span id="ia-titre-texte">Entraîner l'IA à reconnaître des objets ou des images</span></h3>
+      <span id="ia-boutons">
+        <button id="btn-ia-aide" class="btn-vue" title="Aide : comment utiliser l'IA" aria-label="Aide sur l'IA">?</button>
+        <button id="btn-ia-fermer" class="btn-vue" title="Fermer la fenêtre IA (la reconnaissance en cours continue)" aria-label="Fermer la fenêtre IA">✕</button>
+      </span>
+    </div>
+    <div id="ia-onglets" role="tablist" aria-label="Modes de l'IA">
+      <button type="button" class="ia-onglet" role="tab" data-onglet="immediat">IA <span class="ia-onglet-point" aria-hidden="true"></span></button>
+      <button type="button" class="ia-onglet" role="tab" data-onglet="vision">Teachable Machine (caméra) <span class="ia-onglet-point" aria-hidden="true"></span></button>
+      <button type="button" class="ia-onglet" role="tab" data-onglet="son">Teachable Machine (micro) <span class="ia-onglet-point" aria-hidden="true"></span></button>
+      <button type="button" class="ia-onglet" role="tab" data-onglet="qr">QR code <span class="ia-onglet-point" aria-hidden="true"></span></button>
+    </div>
+    <div id="ia-colonnes">
+      <!-- Apprentissage immediat (sans entrainement) et QR codes : moteur dans ia-immediat.js.
+           Resultats envoyes comme ceux de l'onglet Vision (genre "vision") et en "qr". -->
+      <div class="ia-colonne" data-genre="immediat" role="tabpanel">
+        <h4>Apprentissage immédiat <small class="ia-sous-titre">caméra</small></h4>
+        <div class="ia-modele ia-imm-choix">
+          <span class="ia-imm-choix-titre">L'IA doit reconnaître :</span>
+          <label class="ia-imm-type-label">Reconnaître :
+            <select class="ia-imm-type" title="Ce que l'IA apprend à reconnaître">
+              <option value="images">objets ou images</option>
+              <option value="mains">signes de la main</option>
+              <option value="bras">positions des bras</option>
+              <option value="sons">sons ou mots (micro)</option>
+            </select>
+          </label>
+        </div>
+        <div class="ia-imm-grille">
+          <div class="ia-imm-gauche">
+            <div class="ia-creer-classes"></div>
+            <button class="btn-vue ia-ajouter-classe">+ Ajouter une classe</button>
+            <p class="ia-imm-note">Évitez les accents et les caractères spéciaux dans les noms des classes : ils peuvent s'afficher sur un écran Grove, qui ne sait pas les montrer.</p>
+            <div class="ia-creer-actions">
+              <button class="btn-vue ia-tout-effacer" hidden title="Supprimer toutes les classes et leurs exemples">Tout effacer</button>
+            </div>
+            <input type="file" class="ia-imm-fichiers" accept="image/png,image/jpeg,image/webp" multiple style="display:none;">
+            <input type="file" class="ia-imm-import-fichier" accept=".ebia,.zip,.json" style="display:none;">
+          </div>
+          <div class="ia-imm-droite">
+            <div class="ia-imm-cadre eteint" data-toujours="1"><video class="ia-imm-video" autoplay muted playsinline></video><canvas class="ia-imm-calque"></canvas><span class="ia-imm-cadre-vide">Caméra éteinte</span></div>
+            <div class="ia-imm-niveau replie" title="Volume du micro au-dessus du bruit de fond (vert : son détecté)"><i></i></div>
+            <div class="ia-imm-capteur">
+              <button class="btn-vue ia-imm-camera" title="Allumer la caméra pour ajouter des exemples"><svg class="ia-icone" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg><span>Allumer la caméra</span></button>
+              <label class="ia-miroir-option" title="Afficher l'image de la caméra comme dans un miroir (ne change pas ce que l'IA reconnaît)"><input type="checkbox" class="ia-miroir" checked> Mode miroir</label>
+              <span class="ia-creer-statut" aria-live="polite"></span>
+            </div>
+            <div class="ia-imm-test">
+              <div class="ia-actions">
+                <button class="btn-vue ia-demarrer" disabled title="Tester : l'IA reconnaît en continu et envoie la classe au programme">▶ Démarrer</button>
+                <span class="ia-statut">Ajoutez des exemples à au moins 2 classes.</span>
+              </div>
+              <div class="ia-classes"></div>
+            </div>
+            <p class="ia-creer-aide"></p>
+            <p class="ia-imm-prive"></p>
+          </div>
+        </div>
+      </div>
+      <div class="ia-colonne" data-genre="vision" role="tabpanel">
+        <h4>Vision <small class="ia-sous-titre">modèle Teachable Machine · caméra</small></h4>
+        <p class="ia-intro">Un modèle d'images fait sur Teachable Machine (teachablemachine.withgoogle.com) : collez son adresse puis « Charger » (nécessite Internet), ou « Fichiers… » et ses trois fichiers model.json, metadata.json et weights.bin (fonctionne hors connexion).</p>
+        <div class="ia-modele">
+          <input type="text" class="ia-url" placeholder="https://teachablemachine.withgoogle.com/models/…/" spellcheck="false">
+          <button class="btn-vue ia-charger-url" title="Charger le modèle depuis son adresse (nécessite Internet : le modèle est téléchargé depuis les serveurs de Google ; aucune image ni aucun son n'y est envoyé). Sans Internet, utilisez « Fichiers… ».">Charger</button>
+          <button class="btn-vue ia-charger-fichiers" title="Charger les 3 fichiers du modèle exporté : model.json, metadata.json, weights.bin (fonctionne hors connexion)">Fichiers…</button>
+          <input type="file" class="ia-fichiers" accept=".json,.bin" multiple style="display:none;">
+        </div>
+        <div class="ia-actions">
+          <button class="btn-vue ia-demarrer" disabled>▶ Démarrer</button>
+          <span class="ia-statut">Aucun modèle chargé.</span>
+        </div>
+        <video id="ia-video" class="ia-apercu replie" autoplay muted playsinline></video>
+        <div class="ia-classes"></div>
+        <p class="ia-creer-aide">Pour créer vos propres classes d'images, utilisez l'onglet « IA ».</p>
+      </div>
+      <div class="ia-colonne" data-genre="son" role="tabpanel">
+        <h4>Son <small class="ia-sous-titre">modèle Teachable Machine · micro</small></h4>
+        <p class="ia-intro">Un modèle de sons fait sur Teachable Machine : collez son adresse puis « Charger » (nécessite Internet), ou « Fichiers… » et ses trois fichiers (fonctionne hors connexion).</p>
+        <div class="ia-modele">
+          <input type="text" class="ia-url" placeholder="https://teachablemachine.withgoogle.com/models/…/" spellcheck="false">
+          <button class="btn-vue ia-charger-url" title="Charger le modèle depuis son adresse (nécessite Internet : le modèle est téléchargé depuis les serveurs de Google ; aucune image ni aucun son n'y est envoyé). Sans Internet, utilisez « Fichiers… ».">Charger</button>
+          <button class="btn-vue ia-charger-fichiers" title="Charger les 3 fichiers du modèle exporté : model.json, metadata.json, weights.bin (fonctionne hors connexion)">Fichiers…</button>
+          <input type="file" class="ia-fichiers" accept=".json,.bin" multiple style="display:none;">
+        </div>
+        <div class="ia-actions">
+          <button class="btn-vue ia-demarrer" disabled>▶ Démarrer</button>
+          <span class="ia-statut">Aucun modèle chargé.</span>
+        </div>
+        <div class="ia-classes"></div>
+        <p class="ia-creer-aide">Pour créer vos propres classes de sons, utilisez l'onglet « IA » (des sons ou des mots).</p>
+      </div>
+      <div class="ia-colonne" data-genre="qr" role="tabpanel">
+        <h4>QR codes <small class="ia-sous-titre">et codes-barres · caméra</small></h4>
+        <p class="ia-intro">La caméra lit les QR codes et les codes-barres ; leur texte arrive dans le programme (blocs de la catégorie IA).</p>
+        <div class="ia-actions">
+          <button class="btn-vue ia-demarrer">▶ Lire les codes</button>
+          <span class="ia-statut">Arrêté.</span>
+        </div>
+        <div class="ia-imm-cadre replie"><video class="ia-imm-video" autoplay muted playsinline></video></div>
+        <div class="ia-qr-texte"></div>
+        <details class="ia-creer" open>
+          <summary>Créer un QR code à imprimer</summary>
+          <div class="ia-modele">
+            <input type="text" class="ia-url ia-qr-a-creer" maxlength="200" placeholder="Texte du QR code (ex. : avancer)" spellcheck="false">
+            <button class="btn-vue ia-qr-creer">Créer</button>
+            <button class="btn-vue ia-qr-telecharger" disabled title="Télécharger l'image (.png)"><svg class="ia-icone" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>PNG</span></button>
+          </div>
+          <canvas class="ia-qr-image replie"></canvas>
+        </details>
+        <details class="ia-creer ia-qr-planche">
+          <summary>Planche de QR codes à imprimer (A4)</summary>
+          <p class="ia-intro">Un texte par ligne : chaque ligne donne un QR code. Une ligne écrite deux fois donne deux exemplaires.</p>
+          <textarea class="ia-qr-liste" rows="5" spellcheck="false" placeholder="avancer&#10;reculer&#10;gauche&#10;droite&#10;stop"></textarea>
+          <div class="ia-modele ia-qr-planche-options">
+            <label>Taille :
+              <select class="ia-qr-taille">
+                <option value="petit">petits (3,5 cm, 20 par page)</option>
+                <option value="moyen" selected>moyens (5,5 cm, 12 par page)</option>
+                <option value="grand">grands (8 cm, 6 par page)</option>
+              </select>
+            </label>
+            <label class="ia-qr-avec-texte"><input type="checkbox" class="ia-qr-legende" checked> Texte sous chaque code</label>
+            <button class="btn-vue ia-qr-imprimer"><svg class="ia-icone" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg><span>Imprimer la planche</span></button>
+          </div>
+          <span class="ia-qr-planche-statut" aria-live="polite"></span>
+        </details>
+      </div>
+    </div>
+    <div id="ia-pied">
+      <button type="button" class="btn-vue ia-pied-effacer" title="Supprimer toutes les classes et leurs exemples">Tout effacer</button>
+      <!-- Comme le modele R4 : « Exporter le modele » / « Importer un modele » dans le pied (fichier .json : noms des classes
+           et resumes chiffres des exemples, jamais d'image ni de son) -->
+      <button type="button" class="btn-vue ia-pied-effacer ia-imm-exporter" title="Télécharger le modèle IA dans un fichier .ebia (EasyBloc IA), avec les photos pour les objets ou images"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Exporter le modèle</span></button>
+      <button type="button" class="btn-vue ia-pied-effacer ia-imm-importer" title="Ouvrir un modèle IA enregistré (.ebia, ou ancien .zip / .json), ou un .zip de dossiers d'images (un dossier par classe)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span>Importer un modèle</span></button>
+      <!-- Seuil de confiance : deplace sous les barres de l'onglet affiche (ia.js, maquette A, dec. 2026) -->
+      <div id="ia-seuil-groupe">
+        <label for="ia-seuil">Seuil de confiance</label>
+        <input type="range" id="ia-seuil" min="30" max="99" value="80">
+        <span class="ia-pilule"><b id="ia-seuil-val">80</b> %</span>
+        <span class="ia-seuil-aide">Une classe est reconnue quand sa barre dépasse le trait.</span>
+      </div>
+      <input type="checkbox" id="ia-vers-carte" hidden>
+      <button type="button" id="ia-envoi-carte" aria-pressed="false" title="Envoyer aussi les résultats de l'IA au mBot1 programmé par « Envoyer au robot » (câble USB, console du robot ouverte). Cliquer de nouveau arrête l'envoi."><span class="ia-envoi-puce" aria-hidden="true"></span><span class="ia-envoi-texte">Envoyer au robot</span></button>
+      <span id="ia-etat-carte"></span>
+      <button type="button" class="btn-vue ia-pied-termine">Terminé</button>
+    </div>
+   </div>
+  </section>
+
   <div class="voile" id="fenetre-exercices" role="dialog" aria-modal="true" aria-labelledby="ex-fenetre-titre">
     <div class="fenetre">
       <header id="ex-fenetre-titre">Exercices pas à pas</header>
@@ -911,6 +1301,7 @@
 
   <input type="file" id="fichier-entree" accept=".ino,text/plain" hidden>
 
+  <script src="ia_mbot1.js"></script>
   <script src="scene.js"></script>
   <script src="blocs.js"></script>
   <script src="exemples_aide.js"></script>
@@ -924,5 +1315,8 @@
   <script type="module" src="bandeau.js"></script>
   <script type="module" src="vue3d.js"></script>
   <script type="module" src="tuto.js"></script>
+  <script type="module" src="ia.js"></script>
+  <script type="module" src="ia-son-immediat.js"></script>
+  <script type="module" src="ia-immediat.js"></script>
 </body>
 </html>

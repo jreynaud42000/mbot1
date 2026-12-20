@@ -23,6 +23,7 @@ def dossier(source, cible, exclus=()):
     return paires
 
 PAGE = ['index.html', 'app.js', 'bandeau.js', 'blocs.js', 'exemples_aide.js', 'direct.js', 'simulateur.js', 'scene.js', 'exercices.js', 'exercices_mbot1.js', 'vue3d.js',
+        'ia_mbot1.js', 'ia.js', 'ia-immediat.js', 'ia-son-immediat.js', 
         'televersement.js', 'tuto.js', 'logo.png', 'logo_ts.png', 'logo_ts_clair.png', 'mbot1.png']
 OUTILS_EXCLUS = ('telechargements', 'construction', 'arduino-cli.yaml',
                  os.path.join('arduino15', 'library_index.json'), os.path.join('arduino15', 'library_index.json.sig'),

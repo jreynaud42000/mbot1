@@ -258,6 +258,92 @@
     }, 'Vrai tant que cette touche du clavier est enfoncée (la scène doit avoir été cliquée).', { sortie: 'Boolean' });
     const CHAPEAUX_SCENE = ['scene_quand_clic', 'scene_quand_touche', 'scene_quand_contact'];
 
+    // ==========================================
+    // 1 ter. IA (dec. 2026, reprise d'EasyBloc micro:bit ; fenetre IA : ia.js, ia-immediat.js, liaison : ia_mbot1.js)
+    // ==========================================
+    // L'ordinateur reconnait (camera, micro) ; le programme recoit seulement le nom de la classe : en simulation et en
+    // mode direct par le pilote R.ia (ia_mbot1.js), sur le robot programme par le cable USB (lignes « IA:... », _ia_traiter).
+    const COULEUR_IA = '#607610';   // vert olive de la categorie IA du micro:bit
+    const TYPES_IA = [['vision', 'vision'], ['son', 'son']];
+    const BLOCS_IA = [];
+    const CHAPEAUX_IA = ['ia_lorsque_reconnu', 'ia_qr_lorsque_lu'];
+    // Choix de la classe : menu des classes connues de la fenetre IA (window.iaClassesConnues, ia.js) plus
+    // « ✎ autre nom… ». La valeur reste un texte libre : un programme ouvert avant l'apprentissage garde ses classes.
+    const AUTRE_CLASSE_IA = '__autre__';
+    class ChampClasseIA extends Blockly.FieldDropdown {
+        constructor(valeur) {
+            super(function () {
+                const actuelle = this.getValue() || valeur;
+                const bloc = this.getSourceBlock();
+                const genre = bloc ? bloc.getFieldValue('TYPE') : 'vision';
+                const noms = typeof window.iaClassesConnues === 'function' ? window.iaClassesConnues(genre) : [];
+                const options = noms.map(n => [n, n]);
+                if (!noms.some(n => window.slugIA(n) === window.slugIA(actuelle))) options.unshift([actuelle, actuelle]);
+                options.push(['✎ autre nom…', AUTRE_CLASSE_IA]);
+                return options;
+            }, function (nouvelle) {
+                if (nouvelle !== AUTRE_CLASSE_IA) return nouvelle;
+                Blockly.dialog.prompt('Nom de la classe (comme dans la fenêtre IA) :', this.getValue() || '', reponse => {
+                    if (reponse && reponse.trim()) this.setValue(reponse.trim());
+                });
+                return null;
+            });
+            this.setValue(valeur);
+        }
+        doClassValidation_(nouvelle) { return typeof nouvelle === 'string' && nouvelle.trim() ? nouvelle : null; }
+        doValueUpdate_(nouvelle) {   // le menu en cache peut ignorer une valeur qui vient d'arriver
+            super.doValueUpdate_(nouvelle);
+            this.selectedOption = this.getOptions(false).find(o => o[1] === nouvelle) || [nouvelle, nouvelle];
+        }
+    }
+    function blocIA(type, construire, tooltip, opts) {
+        opts = opts || {};
+        BLOCS_IA.push(type);
+        Blockly.Blocks[type] = { init: function () {
+            construire.call(this);
+            this.setInputsInline(true);
+            if (opts.sortie) this.setOutput(true, opts.sortie);
+            else if (opts.chapeau) this.setNextStatement(true, null);
+            else { this.setPreviousStatement(true, null); this.setNextStatement(true, null); }
+            this.setColour(COULEUR_IA);
+            this.setTooltip(tooltip);
+        } };
+    }
+    const typeIA = () => new Blockly.FieldDropdown(TYPES_IA);
+    blocIA('ia_lorsque_reconnu', function () {
+        this.appendDummyInput().appendField('lorsque l\'IA').appendField(typeIA(), 'TYPE').appendField('reconnaît')
+            .appendField(new ChampClasseIA('classe'), 'CLASSE');
+    }, 'Exécute les blocs placés dessous quand l\'IA (caméra ou micro, fenêtre IA) passe à cette classe. Choisissez la classe ' +
+       'dans la liste ou « ✎ autre nom… » (accents et majuscules sans importance).', { chapeau: true });
+    blocIA('ia_classe_est', function () {
+        this.appendDummyInput().appendField('l\'IA').appendField(typeIA(), 'TYPE').appendField('reconnaît')
+            .appendField(new ChampClasseIA('classe'), 'CLASSE');
+    }, 'Vrai tant que la classe reconnue par l\'IA est celle-ci.', { sortie: 'Boolean' });
+    blocIA('ia_derniere_classe', function () {
+        this.appendDummyInput().appendField('classe reconnue par l\'IA').appendField(typeIA(), 'TYPE');
+    }, 'Nom de la classe sans accents ni majuscules (« chat_noir »), ou texte vide si rien n\'est reconnu.', { sortie: 'String' });
+    blocIA('ia_confiance', function () {
+        this.appendDummyInput().appendField('confiance de l\'IA').appendField(typeIA(), 'TYPE').appendField('(%)');
+    }, 'De 0 à 100 : certitude de la dernière classe reconnue.', { sortie: 'Number' });
+    blocIA('ia_qr_lorsque_lu', function () {
+        this.appendDummyInput().appendField('lorsqu\'un QR code est lu');
+    }, 'Exécute les blocs placés dessous à chaque nouveau QR code ou code-barres lu par la caméra (fenêtre IA, onglet « QR code »).',
+       { chapeau: true });
+    blocIA('ia_qr_visible', function () {
+        this.appendDummyInput().appendField('un QR code ou code-barres est lu');
+    }, 'Vrai tant que la caméra voit un QR code ou un code-barres.', { sortie: 'Boolean' });
+    blocIA('ia_qr_texte', function () {
+        this.appendDummyInput().appendField('texte du code lu');
+    }, 'Texte du dernier QR code ou code-barres lu, sans accents (texte vide si aucun).', { sortie: 'String' });
+    blocIA('ia_camera', function () {
+        this.appendDummyInput().appendField(new Blockly.FieldDropdown([['allumer', '1'], ['éteindre', '0']]), 'ETAT').appendField('la caméra');
+    }, 'Allume la caméra de l\'ordinateur et lance la reconnaissance de la fenêtre IA (objets, signes de la main ou positions ' +
+       'des bras), ou l\'arrête. Avec le robot programmé, la console du robot doit être ouverte.');
+    blocIA('ia_micro', function () {
+        this.appendDummyInput().appendField(new Blockly.FieldDropdown([['allumer', '1'], ['éteindre', '0']]), 'ETAT').appendField('le micro');
+    }, 'Allume le micro de l\'ordinateur et lance la reconnaissance des sons de la fenêtre IA, ou l\'arrête. Avec le robot ' +
+       'programmé, la console du robot doit être ouverte.');
+
     /** Lutins nommes par les blocs du programme : ce sont eux que la scene montre (scene.js). */
     function lutinsDuProgramme(ws) {
         const ids = [];
@@ -268,7 +354,7 @@
 
     // Bloc « chapeau » : debut du programme. Forme arrondie posee dans init : la cle JSON « style: {hat} » de
     // Blockly 10 n'agit que sur le PREMIER bloc cree (jsonInit efface alors l'objet partage).
-    const CHAPEAUX = ['mb_demarrage'].concat(CHAPEAUX_SCENE);
+    const CHAPEAUX = ['mb_demarrage'].concat(CHAPEAUX_SCENE, CHAPEAUX_IA);
     for (const type of CHAPEAUX) {
         const init = Blockly.Blocks[type].init;
         Blockly.Blocks[type].init = function () { init.call(this); this.hat = 'cap'; };
@@ -295,6 +381,7 @@
         this.definitions_ = Object.create(null);   // declarations globales (objets, variables, fonctions d'aide)
         this.setups_ = Object.create(null);        // lignes de setup() avant le programme
         this.boucle_ = Object.create(null);        // lignes de _loop() : taches de fond (telecommande)
+        this.iaEvenements_ = [];                   // chapeaux IA : [genre, classe, fonction]
         if (!this.nameDB_) this.nameDB_ = new Blockly.Names(this.RESERVED_WORDS_);
         else this.nameDB_.reset();
         this.nameDB_.setVariableMap(ws.getVariableMap());
@@ -395,6 +482,58 @@
     F['mb_port_ecrire'] = b => portRJ(b.getFieldValue('PORT')) + '.dWrite' + b.getFieldValue('BROCHE') + '(' + b.getFieldValue('ETAT') + ');\n';
 
     F['mb_print'] = b => { enSetup('serie', 'Serial.begin(115200);'); return 'Serial.println(' + v(b, 'TEXTE', '""') + ');\n'; };
+    // IA : les resultats arrivent par le cable USB (lignes « IA:<vision|son|qr>:<classe>:<confiance> », envoyees par la
+    // fenetre IA tant que la console du robot est ouverte). _ia_traiter() les lit a chaque tour de _loop() ; un resultat
+    // de plus de 1,5 s est oublie. Les chapeaux « lorsque l'IA reconnait » deviennent des fonctions appelees au changement.
+    const GENRE_IA = { vision: 0, son: 1, qr: 2 };
+    function piloteIA() {
+        enSetup('serie', 'Serial.begin(115200);');
+        A.boucle_['ia'] = '_ia_traiter();';
+        objet('b_ia', '// IA : dernier resultat recu de l\'ordinateur pour vision (0), son (1) et QR code (2)\n' +
+            'String _ia_dernier[3] = {"", "", ""};\nint _ia_proba[3] = {0, 0, 0};\nunsigned long _ia_vu[3] = {0, 0, 0};\n' +
+            'String _ia_qr_texte = "";\nString _ia_tampon = "";\nbool _ia_occupe = false;\nvoid _ia_evenement(int genre, String classe);');
+        objet('c_ia', '// Une ligne « IA:genre:classe:confiance » recue de l\'ordinateur.\n' +
+            'void _ia_ligne(String l) {\n' +
+            '  if (!l.startsWith("IA:")) return;\n' +
+            '  int a = l.indexOf(\':\', 3);\n  if (a < 0) return;\n' +
+            '  String g = l.substring(3, a);\n' +
+            '  int genre = g == "vision" ? 0 : g == "son" ? 1 : g == "qr" ? 2 : -1;\n  if (genre < 0) return;\n' +
+            '  int b = l.lastIndexOf(\':\');\n' +
+            '  String classe = b > a ? l.substring(a + 1, b) : l.substring(a + 1);\n' +
+            '  _ia_vu[genre] = millis();\n  _ia_proba[genre] = b > a ? l.substring(b + 1).toInt() : 100;\n' +
+            '  if (classe == _ia_dernier[genre]) return;\n' +
+            '  _ia_dernier[genre] = classe;\n' +
+            '  if (genre == 2 && classe != "") _ia_qr_texte = classe;\n' +
+            '  if (_ia_occupe || classe == "") return;   // un chapeau IA deja en cours n\'est pas relance\n' +
+            '  _ia_occupe = true;\n  _ia_evenement(genre, classe);\n  _ia_occupe = false;\n}\n' +
+            '// Lit le cable USB et oublie les resultats trop anciens (tache de fond).\n' +
+            'void _ia_traiter() {\n' +
+            '  while (Serial.available()) {\n' +
+            '    char c = Serial.read();\n' +
+            '    if (c == \'\\n\') { _ia_tampon.trim(); _ia_ligne(_ia_tampon); _ia_tampon = ""; }\n' +
+            '    else if (_ia_tampon.length() < 80) _ia_tampon += c;\n  }\n' +
+            '  for (int g = 0; g < 3; g++) {\n' +
+            '    if (_ia_dernier[g] != "" && millis() - _ia_vu[g] > 1500) { _ia_dernier[g] = ""; _ia_proba[g] = 0; }\n  }\n}');
+    }
+    const slugC = (b) => window.slugIA(b.getFieldValue('CLASSE'));
+    const chapeauIA = (b, genre, classe) => {
+        piloteIA();
+        const nom = '_ia_' + (genre === 'qr' ? 'qr_lu' : genre + '_' + classe) + '_' + (A.iaEvenements_.length + 1);
+        const suite = b.getNextBlock();
+        A.definitions_['f_' + nom] = 'void ' + nom + '() {\n' + (suite ? A.prefixLines(A.blockToCode(suite), I()) : '') + '}';
+        A.iaEvenements_.push([genre, classe, nom]);
+        return '';
+    };
+    F['ia_lorsque_reconnu'] = b => chapeauIA(b, b.getFieldValue('TYPE'), slugC(b));
+    F['ia_qr_lorsque_lu'] = b => chapeauIA(b, 'qr', '');
+    F['ia_classe_est'] = b => { piloteIA(); return ['(_ia_dernier[' + GENRE_IA[b.getFieldValue('TYPE')] + '] == ' + A.quote_(slugC(b)) + ')', A.ORDER_EQUALITY]; };
+    F['ia_derniere_classe'] = b => { piloteIA(); return ['_ia_dernier[' + GENRE_IA[b.getFieldValue('TYPE')] + ']', A.ORDER_FUNCTION_CALL]; };
+    F['ia_confiance'] = b => { piloteIA(); return ['_ia_proba[' + GENRE_IA[b.getFieldValue('TYPE')] + ']', A.ORDER_FUNCTION_CALL]; };
+    F['ia_qr_visible'] = b => { piloteIA(); return ['(_ia_dernier[2] != "")', A.ORDER_EQUALITY]; };
+    F['ia_qr_texte'] = b => { piloteIA(); return ['_ia_qr_texte', A.ORDER_ATOMIC]; };
+    // La console du robot (televersement.js) lit « #IA|camera|1 » et demande a la fenetre IA d'allumer la camera.
+    F['ia_camera'] = b => { piloteIA(); return 'Serial.println("#IA|camera|' + b.getFieldValue('ETAT') + '");\n'; };
+    F['ia_micro'] = b => { piloteIA(); return 'Serial.println("#IA|micro|' + b.getFieldValue('ETAT') + '");\n'; };
 
     // --- blocs standard de Blockly ---
     F['controls_if'] = b => {
@@ -504,7 +643,7 @@
         for (const b of ws.getAllBlocks(false)) {
             if (b.type !== 'variables_set') continue;
             const cible = b.getInputTargetBlock('VALUE');
-            if (cible && (cible.type === 'text' || cible.type === 'text_join')) textes.add(b.getFieldValue('VAR'));
+            if (cible && ['text', 'text_join', 'ia_derniere_classe', 'ia_qr_texte'].includes(cible.type)) textes.add(b.getFieldValue('VAR'));
         }
         return textes;
     }
@@ -520,7 +659,11 @@
             if (!b.isEnabled()) continue;
             if (b.type === 'mb_demarrage') { const suite = b.getNextBlock(); if (suite) corps += A.blockToCode(suite); }
             else if (b.type.startsWith('procedures_def')) A.blockToCode(b, true);   // la fonction va dans definitions_
+            else if (CHAPEAUX_IA.includes(b.type)) A.blockToCode(b, true);           // chapeau IA : fonction dans definitions_
         }
+        // Aiguillage des chapeaux IA : appele par _ia_ligne quand la classe change.
+        if (A.definitions_['b_ia']) A.definitions_['c_iz_evenement'] = 'void _ia_evenement(int genre, String classe) {\n' +
+            A.iaEvenements_.map(([g, c, nom]) => I() + 'if (genre == ' + GENRE_IA[g] + (g === 'qr' ? '' : ' && classe == ' + A.quote_(c)) + ') ' + nom + '();\n').join('') + '}';
         // Toutes les variables sont globales ; un parametre de fonction du meme nom masque simplement la globale.
         const textes = typesVariables(ws);
         const variables = ws.getAllVariables().map(x => (textes.has(x.getId()) ? 'String ' : 'float ') +
@@ -718,6 +861,22 @@
     G['scene_quand_clic'] = b => chapeauSimu(b, 'clic_' + b.getFieldValue('LUTIN'));
     G['scene_quand_touche'] = b => chapeauSimu(b, 'touche_' + b.getFieldValue('TOUCHE'));
     G['scene_quand_contact'] = b => chapeauSimu(b, 'contact_' + b.getFieldValue('LUTIN') + '_' + b.getFieldValue('AUTRE'));
+
+    // IA : pilote R.ia (ia_mbot1.js), le meme en simulation et en mode direct.
+    const chapeauIASimu = (b, cle) => {
+        const suite = b.getNextBlock();
+        return 'R.sur("ia", ' + JSON.stringify(cle) + ', async () => {\n' + (suite ? S.prefixLines(S.blockToCode(suite), S.INDENT) : '') + '});\n';
+    };
+    const slugS = b => JSON.stringify(window.slugIA(b.getFieldValue('CLASSE')));
+    G['ia_lorsque_reconnu'] = b => chapeauIASimu(b, b.getFieldValue('TYPE') + ':' + window.slugIA(b.getFieldValue('CLASSE')));
+    G['ia_qr_lorsque_lu'] = b => chapeauIASimu(b, 'qr');
+    G['ia_classe_est'] = b => r('R.ia.est(' + q(b, 'TYPE') + ', ' + slugS(b) + ')');
+    G['ia_derniere_classe'] = b => r('R.ia.classe(' + q(b, 'TYPE') + ')');
+    G['ia_confiance'] = b => r('R.ia.confiance(' + q(b, 'TYPE') + ')');
+    G['ia_qr_visible'] = () => r('R.ia.qrVu()');
+    G['ia_qr_texte'] = () => r('R.ia.qrTexte()');
+    G['ia_camera'] = b => 'await R.ia.capteur("camera", ' + (b.getFieldValue('ETAT') === '1') + ');\n';
+    G['ia_micro'] = b => 'await R.ia.capteur("micro", ' + (b.getFieldValue('ETAT') === '1') + ');\n';
     G['scene_touche_bool'] = b => r(lutinJs(b) + '.touche(' + q(b, 'AUTRE') + ')');
     G['scene_touche_pressee'] = b => r('R.scene.touche(' + q(b, 'TOUCHE') + ')');
 
@@ -736,5 +895,5 @@
         return init + fonctions.join('') + chapeaux.join('');
     }
 
-    window.BLOCS_MBOT1 = { CHAPEAUX, CHAPEAUX_SCENE, BLOCS_SCENE, lutinsDuProgramme, genererArduino, genererSimu, Arduino: A };
+    window.BLOCS_MBOT1 = { CHAPEAUX, CHAPEAUX_SCENE, BLOCS_SCENE, CHAPEAUX_IA, BLOCS_IA, COULEUR_IA, lutinsDuProgramme, genererArduino, genererSimu, Arduino: A };
 })();

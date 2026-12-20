@@ -188,8 +188,33 @@
         ligneRobot += t;
         const lignes = ligneRobot.split(/\r?\n/);
         ligneRobot = lignes.pop();
-        for (const l of lignes) console_('[robot] ' + l, 'robot');
+        for (const l of lignes) {
+            // Blocs « allumer / éteindre la caméra ou le micro » (IA) : le programme écrit « #IA|camera|1 » ; la fenêtre IA
+            // (ia-immediat.js) lance ou arrête la reconnaissance, et la ligne n'est pas affichée.
+            if (l.startsWith('#IA|')) {
+                const [, capteur, etatIA] = l.trim().split('|');
+                if (typeof window.iaCommandeProgramme === 'function') {
+                    Promise.resolve(window.iaCommandeProgramme(capteur, etatIA === '1'))
+                        .then(m => { if (m) console_('— IA : ' + m + ' —', 'info'); }).catch(() => {});
+                }
+                continue;
+            }
+            console_('[robot] ' + l, 'robot');
+        }
     }
+    // IA (ia.js, bouton « Envoyer au robot » de la fenêtre IA) : les résultats « IA:genre:classe:confiance » sont écrits
+    // sur le câble USB tant que la console du robot est ouverte (après un envoi, ou « Écouter le robot ») ; le programme
+    // compilé les lit (_ia_traiter, blocs.js). Les écritures passent l'une après l'autre ; rien pendant un envoi.
+    let fileIA = Promise.resolve();
+    const encodeur = new TextEncoder();
+    window.carteConnectee = () => !!liaison && !occupe;
+    window.ecrireSerie = (texte) => {
+        fileIA = fileIA.then(async () => {
+            if (!liaison || occupe) return;
+            try { await liaison.ecrire(Array.from(encodeur.encode(String(texte)))); } catch (e) { /* câble débranché */ }
+        });
+        return fileIA;
+    };
     function majVoyant() {
         const v = $('voyant-robot');
         v.classList.toggle('connecte', !!liaison);

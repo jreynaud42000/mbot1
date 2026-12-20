@@ -55,6 +55,7 @@ et lancer l'exe depuis le dossier décompressé, jamais l'exe seul.
 | `exemples_aide.js` | un exemple par bloc (41 exemples, 55 blocs) pour « Aide sur ce bloc » : dessiné en blocs, code C++, bouton « Insérer l'exemple » (repris du mBot2) |
 | `app.js` | espace Blockly, boîte à outils et couleurs, thèmes Blockly, code C++, fichiers `.ino`, exemples, aide, console |
 | `simulateur.js` | robot 2D sur piste à l'échelle (200 × 150 cm), ultrasons, suiveur de ligne, LED, buzzer, bouton, télécommande |
+| `ia_mbot1.js`, `ia.js`, `ia-immediat.js`, `ia-son-immediat.js` | IA : liaison mBot1 et fenêtre IA reprise du micro:bit (`lib/tm`, `lib/mediapipe`, `lib/zxing`) |
 | `exercices.js`, `exercices_mbot1.js` | exercices pas à pas : moteur (repris du mBot2) et les 17 exercices du mBot1 |
 | `scene.js` | extension « Scène » : scène à lutins comme Scratch (TS-Bot, 6 lutins, 5 arrière-plans), reprise de l'éditeur Maqueen |
 | `vue3d.js` | vue 3D de la piste et du robot (Three.js 0.160.0 embarqué dans `lib/three`, licence MIT), reprise du mBot2 |
@@ -134,6 +135,32 @@ Sur le site statique, il n'y a pas de serveur : blocs, simulateur, mode direct e
   donne maintenant aussi `t`, le temps de simulation) : carré revenu au départ, ovale suivi 15 s, arrêt sur la ligne.
 - Vérifié dans l'aperçu : les 17 exercices s'ouvrent sur leur piste ; pour les 14 à règle, blocs de départ refusés et
   solution acceptée ; 5.5, 4.4 et 3.5 validés en simulation avec la solution, refusés avec les blocs de départ (5.5, 4.4).
+
+## IA : reconnaissance d'images, de gestes et de sons (20/12/2026, reprise d'EasyBloc micro:bit)
+
+- **Fenêtre IA** (bouton « IA » de la barre, ou « Ouvrir la fenêtre IA » en haut de la catégorie IA) : la même que
+  l'éditeur micro:bit. Apprentissage immédiat (objets ou images, signes de la main, positions des bras, sons ou mots),
+  modèles Teachable Machine (case à cocher), QR codes et codes-barres, seuil de confiance, export / import `.ebia`
+  (compatible micro:bit). Caméra et micro ne s'allument qu'après un clic. Moteurs copiés du micro:bit : `ia.js`,
+  `ia-immediat.js`, `ia-son-immediat.js`, bibliothèques embarquées `lib/tm`, `lib/mediapipe`, `lib/zxing` (28 Mo, hors
+  ligne). Seuls quelques textes changent (« robot », `.ino`).
+- **9 blocs** (catégorie « IA », vert olive comme le micro:bit) : « lorsque l'IA [vision/son] reconnaît <classe> » et
+  « lorsqu'un QR code est lu » (chapeaux, blocs placés dessous), « l'IA reconnaît … », « classe reconnue », « confiance »,
+  « un QR code est lu », « texte du code lu », « allumer / éteindre la caméra », « … le micro ». Menu des classes : celles
+  de la fenêtre IA, ou « ✎ autre nom… » ; accents et majuscules ignorés (`slugIA`).
+- **Liaison** (`ia_mbot1.js`) : l'ordinateur reconnaît et envoie seulement « IA:<vision|son|qr>:<classe>:<confiance> »,
+  deux fois par seconde ; un résultat de plus de 1,5 s est oublié.
+  - simulation et mode direct : pilote `R.ia` (comme la scène), qui guette les changements toutes les 50 ms ;
+  - robot programmé (« Envoyer au robot ») : bouton « Envoyer au robot » du pied de la fenêtre IA ; les lignes partent
+    sur le câble USB tant que la console du robot est ouverte (`window.ecrireSerie`, `televersement.js`). Le C++ les lit
+    dans `_ia_traiter()` (tâche de fond de `_loop()`), les chapeaux deviennent des fonctions `_ia_…` appelées au
+    changement de classe (`_ia_evenement`). Les blocs caméra / micro écrivent « #IA|camera|1 », lu et masqué par la console.
+- **Enregistrement** : le résumé chiffré des exemples (jamais d'image ni de son) est rangé dans le `.ino` avec les blocs
+  (champ `ia`) et relu à l'ouverture.
+- Vérifié dans l'aperçu : fenêtre, aide, Échap (aide puis fenêtre), catégorie ; programme de test en simulation (robot
+  arrêté puis à 50 % sur « avance », LED rouges sur le son « stop », QR code avec « : » affiché) ; C++ compilé par le
+  serveur local (7 846 octets, 24 % ; RAM 896 octets, 43 %). **Non vérifié** : caméra et micro réels, mode direct et
+  robot programmé sur un vrai mBot1.
 
 ## Programme généré
 
