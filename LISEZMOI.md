@@ -20,7 +20,7 @@ Makeblock). Il y a trois façons d'exécuter un programme :
   (environ 130 Mo à télécharger, 450 Mo sur le disque) dans `outils/` (exclu de git, rien n'est installé ailleurs ; supprimer `outils/` désinstalle tout).
 - Ensuite : double-cliquer sur `lancer_projet.bat` (ou `python app.py`) : l'éditeur s'ouvre sur http://localhost:8030.
 - Pour relier le robot : **Chrome ou Edge** (Web Serial). Fermer mBlock et l'IDE Arduino avant.
-- Aucune dépendance Python (bibliothèque standard) ; Blockly 10.4.3 est embarqué dans `lib/blockly` (aucun CDN).
+- Aucune dépendance Python (bibliothèque standard) ; Blockly 13.5.1 est embarqué dans `lib/blockly` (aucun CDN), avec le champ couleur `@blockly/field-colour` 13.5.1 (`lib/blockly/field-colour.js`).
 
 ## Exécutable Windows (V1.0, nov. 2026)
 
@@ -161,6 +161,31 @@ Sur le site statique, il n'y a pas de serveur : blocs, simulateur, mode direct e
   arrêté puis à 50 % sur « avance », LED rouges sur le son « stop », QR code avec « : » affiché) ; C++ compilé par le
   serveur local (7 846 octets, 24 % ; RAM 896 octets, 43 %). **Non vérifié** : caméra et micro réels, mode direct et
   robot programmé sur un vrai mBot1.
+
+## Passage à Blockly 13.5.1 (20/12/2026, depuis 10.4.3)
+
+Paquets npm officiels `blockly` et `@blockly/field-colour` 13.5.1 (empreintes sha512 vérifiées), mêmes fichiers à
+charger directement qu'avant. Adaptations :
+- **Champ couleur** (bloc « allumer … en <couleur> ») : sorti de Blockly en v11, il vient du plugin officiel, enregistré
+  en tête de `blocs.js` (`registerFieldColour`).
+- **Rendu des blocs** : Blockly 13 passe par défaut au rendu « thrasos » ; `renderer: 'geras'` (les 2 `Blockly.inject`
+  d'`app.js`) garde l'aspect d'avant (tailles des blocs identiques à 1-4 px près).
+- **API retirées** : `setEnabled()` → `setDisabledReason()` (raison `EB_HORS_PROGRAMME` pour les blocs hors du
+  programme) ; `ws.getAllVariables()` → `ws.getVariableMap().getAllVariables()` ; `getVars()` des fonctions →
+  `arguments_` (sans ce changement, les paramètres des fonctions disparaissaient du C++) ; recherche de blocs : les
+  catégories Variables et Fonctions sont décrites en JSON (plus de `blockxml`).
+- **Classes CSS renommées** (v12) dans `index.html`, `bandeau.js`, `tuto.js`, `app.js` : `blocklyToolboxDiv` →
+  `blocklyToolbox`, `blocklyToolboxCategory` (conteneur) → `blocklyToolboxCategoryContainer`, `blocklyTreeRow` →
+  `blocklyToolboxCategory`, `blocklyTreeLabel` → `blocklyToolboxCategoryLabel`, `blocklyTreeSelected` →
+  `blocklyToolboxSelected`, `blocklyTreeIcon…` → `blocklyToolboxCategoryIcon…`, `blocklyToolboxContents` →
+  `blocklyToolboxCategoryGroup`.
+- **Navigation au clavier** (nouvelle en v13) : Blockly reprenait le focus de la zone « Rechercher un bloc », placée dans
+  la boîte à outils ; la zone garde maintenant son focus et ses touches (`bandeau.js`).
+- Vérifié dans l'aperçu, comparé à l'ancienne version ouverte côte à côte : C++ et code de simulation identiques pour les
+  6 exemples ; boîte à outils, recherche (mêmes résultats), menu du clic droit, palette de couleurs (70 couleurs), menu
+  des classes IA ; fonction avec paramètre compilée et simulée ; 14 exercices à règle (départ refusé, solution acceptée)
+  et 5.5 validé en simulation ; aucune erreur dans la console. **Non vérifié** : les nouveaux raccourcis clavier de
+  Blockly 13 face à ceux de l'éditeur, sur un vrai poste élève.
 
 ## Programme généré
 

@@ -36,6 +36,8 @@
     const instr = (def) => Object.assign({ previousStatement: null, nextStatement: null, inputsInline: true }, def);
     const reporteur = (def, sortie) => Object.assign({ output: sortie === undefined ? 'Number' : sortie, inputsInline: true }, def);
 
+    // Champ couleur (field_colour) : plugin officiel @blockly/field-colour depuis Blockly 11.
+    if (window.registerFieldColour && !Blockly.registry.hasItem('field', 'field_colour')) window.registerFieldColour();
     Blockly.defineBlocksWithJsonArray([
         // ----- Evenements -----
         { type: 'mb_demarrage', message0: 'quand le programme démarre', nextStatement: null,
@@ -621,7 +623,7 @@
     // Fonctions : parametres et valeur de retour en nombres decimaux (float).
     function definitionC(b, avecRetour) {
         const nom = A.nameDB_.getName(b.getFieldValue('NAME'), Blockly.Names.NameType.PROCEDURE);
-        const params = (b.getVars ? b.getVars() : []).map(p => 'float ' + A.nameDB_.getName(p, Blockly.Names.NameType.VARIABLE));
+        const params = (b.arguments_ || []).map(p => 'float ' + A.nameDB_.getName(p, Blockly.Names.NameType.VARIABLE));
         let corps = A.statementToCode(b, 'STACK');
         if (avecRetour) corps += I() + 'return ' + v(b, 'RETURN') + ';\n';
         A.definitions_['f_' + nom] = (avecRetour ? 'float ' : 'void ') + nom + '(' + params.join(', ') + ') {\n' + corps + '}';
@@ -630,7 +632,7 @@
     F['procedures_defnoreturn'] = b => definitionC(b, false);
     F['procedures_defreturn'] = b => definitionC(b, true);
     const appelC = b => {
-        const args = (b.getVars ? b.getVars() : []).map((_, i) => v(b, 'ARG' + i));
+        const args = (b.arguments_ || []).map((_, i) => v(b, 'ARG' + i));
         return A.nameDB_.getName(b.getFieldValue('NAME'), Blockly.Names.NameType.PROCEDURE) + '(' + args.join(', ') + ')';
     };
     F['procedures_callnoreturn'] = b => appelC(b) + ';\n';
@@ -666,7 +668,7 @@
             A.iaEvenements_.map(([g, c, nom]) => I() + 'if (genre == ' + GENRE_IA[g] + (g === 'qr' ? '' : ' && classe == ' + A.quote_(c)) + ') ' + nom + '();\n').join('') + '}';
         // Toutes les variables sont globales ; un parametre de fonction du meme nom masque simplement la globale.
         const textes = typesVariables(ws);
-        const variables = ws.getAllVariables().map(x => (textes.has(x.getId()) ? 'String ' : 'float ') +
+        const variables = ws.getVariableMap().getAllVariables().map(x => (textes.has(x.getId()) ? 'String ' : 'float ') +
             A.nameDB_.getName(x.getId(), Blockly.Names.NameType.VARIABLE) + (textes.has(x.getId()) ? ' = "";' : ' = 0;'));
 
         const defs = Object.keys(A.definitions_).sort();
@@ -815,7 +817,7 @@
     // Fonctions : les parametres sont des variables (comme dans Blockly) sauvegardees puis restaurees a chaque appel.
     function definitionSimu(b, avecRetour) {
         const nom = JSON.stringify(b.getFieldValue('NAME'));
-        const params = (b.getVars ? b.getVars() : []).map(p => JSON.stringify(p));
+        const params = (b.arguments_ || []).map(p => JSON.stringify(p));
         const retour = avecRetour ? S.INDENT + S.INDENT + 'return ' + sv(b, 'RETURN', '0') + ';\n' : '';
         return 'FN[' + nom + '] = async (...args) => {\n' +
             S.INDENT + 'const _avant = [' + params.join(', ') + '].map(p => V[p]);\n' +
@@ -826,7 +828,7 @@
     G['procedures_defnoreturn'] = b => definitionSimu(b, false);
     G['procedures_defreturn'] = b => definitionSimu(b, true);
     const appelSimu = b => {
-        const args = (b.getVars ? b.getVars() : []).map((_, i) => sv(b, 'ARG' + i, '0'));
+        const args = (b.arguments_ || []).map((_, i) => sv(b, 'ARG' + i, '0'));
         return 'await FN[' + JSON.stringify(b.getFieldValue('NAME')) + '](' + args.join(', ') + ')';
     };
     G['procedures_callnoreturn'] = b => appelSimu(b) + ';\n';
@@ -891,7 +893,7 @@
             else if (b.type.startsWith('procedures_def')) fonctions.push(S.blockToCode(b, true));
         }
         // Variables a 0 au depart, comme en C++ (float x = 0) : « ajouter 1 a compteur » marche sans initialisation.
-        const init = ws.getAllVariables().map(x => 'V[' + JSON.stringify(x.name) + '] = 0;\n').join('');
+        const init = ws.getVariableMap().getAllVariables().map(x => 'V[' + JSON.stringify(x.name) + '] = 0;\n').join('');
         return init + fonctions.join('') + chapeaux.join('');
     }
 

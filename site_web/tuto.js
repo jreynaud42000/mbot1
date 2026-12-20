@@ -8,8 +8,8 @@
 const $ = (sel, racine = document) => racine.querySelector(sel);
 const bouton = id => document.getElementById(id);
 function categorie(nom) {
-    for (const e of document.querySelectorAll('.blocklyToolboxCategory')) {
-        const lib = $('.blocklyTreeLabel', e);
+    for (const e of document.querySelectorAll('.blocklyToolboxCategoryContainer')) {
+        const lib = $('.blocklyToolboxCategoryLabel', e);
         if (lib && lib.textContent.trim() === nom) return e;
     }
     return null;
@@ -29,7 +29,7 @@ const ETAPES_GENERAL = [
             'les boucles, la logique et le temps ; au milieu : les blocs du robot (déplacements, capteurs, LED, son, ports) ; ' +
             'en bas : variables, maths, texte et fonctions. ' +
             'Le champ « Rechercher un bloc » trouve un bloc par un mot.',
-        cible: '.blocklyToolboxDiv',
+        cible: '.blocklyToolbox',
     },
     {
         titre: 'Le début du programme',
@@ -169,7 +169,7 @@ function placer() {
     const centreY = Math.min(Math.max(8, r.top), vh - bh - 8), centreX = Math.min(Math.max(8, r.left), vw - bw - 8);
     // Categorie ouverte : la bulle se place a droite de sa colonne de blocs, pour ne pas la cacher.
     let droite = x + l;
-    if (c.closest && c.closest('.blocklyToolboxDiv')) {
+    if (c.closest && c.closest('.blocklyToolbox')) {
         const volet = [...document.querySelectorAll('.blocklyFlyout')].map(f => f.getBoundingClientRect()).find(q => q.width > 0 && q.height > 0);
         if (volet) droite = Math.max(droite, volet.right);
     }

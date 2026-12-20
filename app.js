@@ -256,7 +256,7 @@
     const TOOLBOX_BASE = Object.assign({}, TOOLBOX_COMPLET, { contents: TOOLBOX_COMPLET.contents.filter(c => c.name !== 'Scène') });
 
     const ws = Blockly.inject('blocklyDiv', {
-        media: 'lib/blockly/media/',
+        media: 'lib/blockly/media/', renderer: 'geras',
         toolbox: sceneActive ? TOOLBOX_COMPLET : TOOLBOX_BASE,
         theme: themeCourant(),
         zoom: { controls: true, wheel: true, pinch: true, startScale: 0.95, minScale: 0.3, maxScale: 3, scaleSpeed: 1.2 },
@@ -384,7 +384,7 @@
         document.addEventListener('pointerdown', e => {
             if (!volet.isVisible() || !boite.getSelectedItem()) return;
             const t = e.target;
-            if (t.closest && (t.closest('.blocklyToolboxDiv') || t.closest('.blocklyFlyout') || t.closest('#blocklyDiv')
+            if (t.closest && (t.closest('.blocklyToolbox') || t.closest('.blocklyFlyout') || t.closest('#blocklyDiv')
                 || t.closest('.blocklyWidgetDiv') || t.closest('.blocklyDropDownDiv') || t.closest('#tuto-bulle'))) return;
             boite.clearSelection();
         }, true);
@@ -412,13 +412,14 @@
     const estRacine = b => CHAPEAUX.includes(b.type) || b.type.startsWith('procedures_def');
     // Seul le bloc du haut d'une pile orpheline est grise (ses enfants le sont par heritage) ; un bloc grise
     // automatiquement (__griseAuto) redevient actif des qu'il est accroche sous le debut du programme ou une fonction.
+    const ORPHELIN = 'EB_HORS_PROGRAMME';   // raison du grisage automatique (Blockly 12 : setDisabledReason)
     function griserOrphelins() {
         for (const b of ws.getAllBlocks(false)) {
             const haut = b.getRootBlock();
             if (b === haut && !estRacine(b)) {
-                if (b.isEnabled()) { b.setEnabled(false); b.__griseAuto = true; }
+                if (b.isEnabled()) { b.setDisabledReason(true, ORPHELIN); b.__griseAuto = true; }
             } else if (b.__griseAuto) {
-                b.setEnabled(true); b.__griseAuto = false;
+                b.setDisabledReason(false, ORPHELIN); b.setDisabledReason(false, Blockly.constants.MANUALLY_DISABLED); b.__griseAuto = false;
             }
         }
     }
@@ -780,7 +781,7 @@
         try {
             if (!espaceExemple) {
                 espaceExemple = Blockly.inject(conteneur, {
-                    media: 'lib/blockly/media/', theme: themeCourant(),
+                    media: 'lib/blockly/media/', renderer: 'geras', theme: themeCourant(),
                     readOnly: true, sounds: false, trashcan: false,
                     zoom: { controls: false, wheel: false, pinch: false, startScale: 1 },
                     move: { scrollbars: true, drag: true, wheel: false },
@@ -888,15 +889,16 @@
             try {
                 // Un bloc grise (hors du programme) ne produit aucun code : il est reactive le temps de la
                 // generation, sans evenement (ni annulation, ni sauvegarde, ni regrisage pendant ce temps).
-                const grise = !b.isEnabled();
+                const raisons = Array.from(b.getDisabledReasons ? b.getDisabledReasons() : []);
+                const grise = raisons.length > 0;
                 Blockly.Events.disable();
                 try {
-                    if (grise) b.setEnabled(true);
+                    if (grise) raisons.forEach(r => b.setDisabledReason(false, r));
                     Arduino.init(ws);
                     const r = Arduino.blockToCode(b, true);
                     cpp = (Array.isArray(r) ? r[0] : r) || '';
                 } finally {
-                    if (grise) b.setEnabled(false);
+                    if (grise) raisons.forEach(r => b.setDisabledReason(true, r));
                     Blockly.Events.enable();
                 }
                 if (b.type.startsWith('procedures_def')) cpp = Object.entries(Arduino.definitions_).filter(([k]) => k.startsWith('f_')).map(([, d]) => d)[0] || '';

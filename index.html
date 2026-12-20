@@ -26,6 +26,7 @@
   <script src="lib/blockly/blockly_compressed.js"></script>
   <script src="lib/blockly/blocks_compressed.js"></script>
   <script src="lib/blockly/msg/fr.js"></script>
+  <script src="lib/blockly/field-colour.js"></script>  <!-- champ couleur (sorti de Blockly en v11) -->
 
   <style>
     /* ═══ Variables de theme : sombre par defaut, clair = [data-theme="light"], contraste eleve = [data-contrast="high"].
@@ -507,22 +508,22 @@
     .remarque { font-size: 12px; color: var(--ec-doux); }
 
     /* ═══ Blockly : colonne de categories, puces, tiroir (meme apparence que les editeurs micro:bit) ═══ */
-    .blocklyToolboxDiv { border-right: var(--ec-cat-bord-droit); box-sizing: border-box; }
-    .blocklyToolboxDiv, .blocklyToolboxCategory, .blocklyTreeLabel { font-family: var(--font) !important; }
-    .blocklyToolboxCategory > .blocklyTreeRow .blocklyTreeLabel { font-size: 12.5px; font-weight: var(--ec-cat-fw); color: var(--ec-cat-txt) !important; }
-    .blocklyToolboxCategory > .blocklyTreeRow:hover { background-color: var(--ec-cat-hover) !important; }
-    .blocklyToolboxCategory > .blocklyTreeRow.blocklyTreeSelected { background-color: var(--ec-cat-sel) !important; box-shadow: inset 3px 0 0 var(--ec-cat-lisere); }
-    .blocklyToolboxCategory > .blocklyTreeRow.blocklyTreeSelected .blocklyTreeLabel { color: var(--ec-cat-sel-txt) !important; }
+    .blocklyToolbox { border-right: var(--ec-cat-bord-droit); box-sizing: border-box; }
+    .blocklyToolbox, .blocklyToolboxCategoryContainer, .blocklyToolboxCategoryLabel { font-family: var(--font) !important; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory .blocklyToolboxCategoryLabel { font-size: 12.5px; font-weight: var(--ec-cat-fw); color: var(--ec-cat-txt) !important; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory:hover { background-color: var(--ec-cat-hover) !important; }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory.blocklyToolboxSelected { background-color: var(--ec-cat-sel) !important; box-shadow: inset 3px 0 0 var(--ec-cat-lisere); }
+    .blocklyToolboxCategoryContainer > .blocklyToolboxCategory.blocklyToolboxSelected .blocklyToolboxCategoryLabel { color: var(--ec-cat-sel-txt) !important; }
     /* Mesures du micro:bit (et de la version Arduino R4) : colonne de 160 px, lignes a 10 px de marge haute et basse,
        pastille de 14 px a 15 px du bord, texte 8 px plus loin ; un nom long passe sur deux lignes. */
-    .blocklyToolboxDiv { width: 160px !important; overflow-x: hidden !important; scrollbar-width: thin; }
-    .blocklyToolboxContents > *, .blocklyToolboxCategory { min-width: 0; max-width: 100%; box-sizing: border-box; }
-    .blocklyToolboxCategory .blocklyTreeRow { border-left-width: 0 !important; position: relative; height: auto !important;
+    .blocklyToolbox { width: 160px !important; overflow-x: hidden !important; scrollbar-width: thin; }
+    .blocklyToolboxCategoryGroup > *, .blocklyToolboxCategoryContainer { min-width: 0; max-width: 100%; box-sizing: border-box; }
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategory { border-left-width: 0 !important; position: relative; height: auto !important;
       line-height: normal; white-space: normal; padding: 10px 12px 10px 37px !important; margin: 0 !important; }
-    .blocklyToolboxCategory .blocklyTreeIcon:not(.blocklyTreeIconClosed):not(.blocklyTreeIconOpen) { display: none !important; }
-    .blocklyToolboxCategory .blocklyTreeRowContentContainer { display: flex; align-items: center; }
-    .blocklyToolboxCategory .blocklyTreeLabel { min-width: 0; white-space: normal !important; overflow-wrap: break-word; }
-    .blocklyToolboxCategory .blocklyTreeRow::before {
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategoryIcon:not(.blocklyToolboxCategoryIconClosed):not(.blocklyToolboxCategoryIconOpen) { display: none !important; }
+    .blocklyToolboxCategoryContainer .blocklyTreeRowContentContainer { display: flex; align-items: center; }
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategoryLabel { min-width: 0; white-space: normal !important; overflow-wrap: break-word; }
+    .blocklyToolboxCategoryContainer .blocklyToolboxCategory::before {
       content: ''; position: absolute; left: 15px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%;
       background: var(--puce, #888); box-shadow: 0 0 0 var(--ec-puce-lisere-w) var(--ec-puce-lisere); }
     pattern line { stroke: var(--ec-grille) !important; }
