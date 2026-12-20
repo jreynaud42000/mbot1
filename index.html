@@ -200,6 +200,8 @@
     .tb-dropdown-menu button.choisi::after { content: '  ✓'; }
     #menu-aide-panneau { left: auto; right: 0; min-width: 240px; }
     .menu-version { padding: 7px 14px 8px; border-top: 1px solid rgba(128,128,128,0.35); font-size: 11.5px; color: #666; cursor: default; }
+    #version-blockly.a-mettre-a-jour { color: #c92a2a; font-weight: 600; }
+    :root:not([data-theme="light"]) #version-blockly.a-mettre-a-jour { color: #ff8787; }
     :root:not([data-theme="light"]) .menu-titre, :root:not([data-theme="light"]) .menu-version { color: #a8a8a8; }
     :root[data-theme="light"][data-contrast="high"] .menu-titre, :root[data-theme="light"][data-contrast="high"] .menu-version { color: #000; }
     :root:not([data-theme="light"])[data-contrast="high"] .menu-titre, :root:not([data-theme="light"])[data-contrast="high"] .menu-version { color: #fff; }
@@ -942,7 +944,7 @@
           <button id="aide-visite">Visite guidée de l'éditeur</button>
           <button id="aide-envoi">Brancher et programmer le mBot1</button>
           <button id="aide-simulateur">Utiliser le simulateur</button>
-          <div class="menu-version">Éditeur mBot1 V1.0 — Technologie Services</div>
+          <div class="menu-version">Éditeur mBot1 V1.0 — Technologie Services<span id="version-blockly"></span></div>
         </div>
       </div>
     </div>
@@ -1320,5 +1322,52 @@
   <script type="module" src="ia.js"></script>
   <script type="module" src="ia-son-immediat.js"></script>
   <script type="module" src="ia-immediat.js"></script>
+  <!-- Version de Blockly dans le pied du menu Aide (dec. 2026) : Blockly.VERSION (bibliotheque embarquee
+       dans lib/blockly) comparee a la derniere version publiee (registre npm, consulte au plus une fois par
+       jour, a la premiere ouverture du menu Aide ; resultat garde dans localStorage « easybloc.blocklyDerniere »).
+       Aucune donnee de l'eleve n'est envoyee. Plus recente publiee : rouge + « (x.y.z disponible) », pour tous
+       (l'editeur mBot1 n'a pas de mode administrateur : modeAdminActif est toujours vrai, voir ia_mbot1.js). Hors ligne : gris, infobulle « non verifiee ». -->
+  <script>
+    (function () {
+      const el = document.getElementById('version-blockly');
+      if (!el || !window.Blockly || !Blockly.VERSION) return;
+      const CLE = 'easybloc.blocklyDerniere', UN_JOUR = 24 * 3600 * 1000;
+      const en = window.LANGUE === 'en';
+      const T = en
+        ? { dispo: '{v} available', info: 'Blockly: the block library used by the software.',
+            ajour: 'Up to date.', retard: 'A newer version exists: {v}.', inconnu: 'Not checked (no connection).' }
+        : { dispo: '{v} disponible', info: 'Blockly : la bibliothèque des blocs utilisée par le logiciel.',
+            ajour: 'À jour.', retard: 'Une version plus récente existe : {v}.', inconnu: 'Non vérifiée (pas de connexion).' };
+      const plusRecente = (a, b) => {          // vrai si a > b (numeros x.y.z)
+        const x = String(a).split('.').map(n => parseInt(n, 10) || 0), y = String(b).split('.').map(n => parseInt(n, 10) || 0);
+        for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+        return false;
+      };
+      const lire = () => { try { return JSON.parse(localStorage.getItem(CLE)) || null; } catch (e) { return null; } };
+      const admin = () => typeof window.modeAdminActif === 'function' && window.modeAdminActif();
+      const afficher = () => {
+        const d = lire(), derniere = d && d.v;
+        const retard = !!derniere && plusRecente(derniere, Blockly.VERSION);
+        const rouge = retard && admin();
+        el.textContent = ' · Blockly ' + Blockly.VERSION + (rouge ? ' (' + T.dispo.replace('{v}', derniere) + ')' : '');
+        el.classList.toggle('a-mettre-a-jour', rouge);
+        el.title = T.info + ' ' + (!derniere ? T.inconnu : retard ? T.retard.replace('{v}', derniere) : T.ajour);
+      };
+      let demande = false;
+      const verifier = () => {
+        const d = lire();
+        if (demande || (d && Date.now() - d.t < UN_JOUR)) return;
+        demande = true;
+        fetch('https://registry.npmjs.org/blockly/latest', { cache: 'no-store' })
+          .then(r => r.ok ? r.json() : null)
+          .then(j => { if (j && /^\d+\.\d+\.\d+$/.test(j.version)) { localStorage.setItem(CLE, JSON.stringify({ v: j.version, t: Date.now() })); afficher(); } })
+          .catch(() => {});
+      };
+      afficher();
+      const btn = document.getElementById('menu-aide-btn');
+      if (btn) btn.addEventListener('click', () => { afficher(); verifier(); });
+      document.addEventListener('easybloc-admin', afficher);
+    })();
+  </script>
 </body>
 </html>

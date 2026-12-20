@@ -186,6 +186,11 @@ charger directement qu'avant. Adaptations :
   des classes IA ; fonction avec paramètre compilée et simulée ; 14 exercices à règle (départ refusé, solution acceptée)
   et 5.5 validé en simulation ; aucune erreur dans la console. **Non vérifié** : les nouveaux raccourcis clavier de
   Blockly 13 face à ceux de l'éditeur, sur un vrai poste élève.
+- **Version de Blockly dans le menu Aide** (comme l'éditeur Maqueen) : « · Blockly 13.5.1 » après la version de
+  l'éditeur. La dernière version publiée est lue sur le registre npm (au plus une fois par jour, à l'ouverture du menu
+  Aide, gardée dans `easybloc.blocklyDerniere`) ; aucune donnée de l'élève n'est envoyée. Plus récente : rouge et
+  « (x.y.z disponible) », pour tout le monde (pas de mode administrateur sur le mBot1). Hors ligne : gris, infobulle
+  « Non vérifiée ». Vérifié : à jour (vraie réponse npm), en retard (13.6.0 simulé) en thèmes sombre et clair.
 
 ## Programme généré
 
