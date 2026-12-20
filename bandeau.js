@@ -91,6 +91,8 @@ function dessinGuirlande() {   // fil en festons et ampoules qui clignotent, sur
     }
     return '<path d="' + fil + '" fill="none" stroke="#212529" stroke-width="1.4"/>' + ampoules;
 }
+// Nom du robot : profil du projet (profil.js, window.PROFIL_EASYBLOC), « mBot » s'il manque.
+const ROBOT_PROFIL = (window.PROFIL_EASYBLOC && window.PROFIL_EASYBLOC.robot) || 'mBot';
 if ($('blockly-wrapper') && !$('deco-saison')) {
     const deco = document.createElement('div');
     deco.id = 'deco-saison';
@@ -127,7 +129,7 @@ if ($('blockly-wrapper') && !$('deco-saison')) {
         '<div class="deco-salon deco-badge-salon">' + SALON.titre + ' · ' + SALON.dates +
             '<b>Technologie Services</b><span class="stand">Stand ' + SALON.stand + '</span></div>' +
         '<div class="deco-salon deco-banniere-salon"><span>' +
-            ('Programmez le robot mBot1 : essayez ! · Technologie Services · Stand ' + SALON.stand + ' · ' + SALON.titre + ' · ').repeat(4) +
+            ('Programmez le robot ' + ROBOT_PROFIL + ' : essayez ! · Technologie Services · Stand ' + SALON.stand + ' · ' + SALON.titre + ' · ').repeat(4) +
             '</span></div>';
     $('blockly-wrapper').appendChild(deco);
 }

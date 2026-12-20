@@ -415,11 +415,13 @@ const AIDES = {
         'deux, puis « Arrêter » : chaque son détecté devient un exemple. Pas besoin de classe « bruit de fond » : le silence ne ' +
         'déclenche rien. Ensuite, testez. Cliquer sur une vignette supprime cet exemple.',
 };
+// Extension des programmes enregistres (profil.js : .ino pour un robot Arduino), .py par defaut.
+const EXT_PROGRAMME_IA = (window.PROFIL_EASYBLOC && window.PROFIL_EASYBLOC.extensionProgramme) || '.py';
 const PRIVE = {
-    images: 'Les images restent dans l\'ordinateur. Seul un résumé chiffré de chaque exemple est gardé, et il est enregistré avec votre programme (.ino).',
-    mains: 'Les images restent dans l\'ordinateur. Seul le squelette de la main (des nombres) est gardé, et il est enregistré avec votre programme (.ino).',
-    bras: 'Les images restent dans l\'ordinateur. Seul le squelette du haut du corps (des nombres) est gardé, et il est enregistré avec votre programme (.ino).',
-    sons: 'Le son reste dans l\'ordinateur. Seul un dessin du timbre (des nombres) est gardé, et il est enregistré avec votre programme (.ino).',
+    images: 'Les images restent dans l\'ordinateur. Seul un résumé chiffré de chaque exemple est gardé, et il est enregistré avec votre programme (' + EXT_PROGRAMME_IA + ').',
+    mains: 'Les images restent dans l\'ordinateur. Seul le squelette de la main (des nombres) est gardé, et il est enregistré avec votre programme (' + EXT_PROGRAMME_IA + ').',
+    bras: 'Les images restent dans l\'ordinateur. Seul le squelette du haut du corps (des nombres) est gardé, et il est enregistré avec votre programme (' + EXT_PROGRAMME_IA + ').',
+    sons: 'Le son reste dans l\'ordinateur. Seul un dessin du timbre (des nombres) est gardé, et il est enregistré avec votre programme (' + EXT_PROGRAMME_IA + ').',
 };
 function majTextesType() {
     const bouton = $('.ia-imm-camera', col);
@@ -835,7 +837,7 @@ function versDonnees() {
 // empreintes ; les photos (objets et images) reviennent seulement depuis un .zip (importerZip). Renvoie true si le
 // modele a ete charge (false : import annule par l'eleve).
 function depuisDonnees(d, demander) {
-    if (!d || d.format !== 'apprentissage-ia-microbit' || !Array.isArray(d.classes)) throw new Error('ce fichier ne contient pas de modèle IA d\'EasyBloc');
+    if (!d || d.format !== 'apprentissage-ia-microbit' || !Array.isArray(d.classes)) throw new Error('ce fichier ne contient pas de modèle IA d\'' + ((window.PROFIL_EASYBLOC && window.PROFIL_EASYBLOC.produit) || 'EasyBloc micro:bit'));
     const type = TYPES[d.type] ? d.type : 'images';
     // Import par le bouton (comme le modele R4) : confirmation avant de remplacer des exemples, ou de changer de type
     if (demander) {

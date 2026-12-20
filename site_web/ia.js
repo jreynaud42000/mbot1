@@ -78,9 +78,11 @@ function slug(nom) {
 function majEtatCarte() {
     if (!etatCarte) return;
     if (!caseCarte || !caseCarte.checked) { etatCarte.textContent = ''; return; }
+    // Textes du profil du projet (profil.js : robot au lieu de carte...), sinon ceux de la micro:bit.
+    const p = (window.PROFIL_EASYBLOC && window.PROFIL_EASYBLOC.ia) || {};
     etatCarte.textContent = window.carteConnectee && window.carteConnectee()
-        ? 'Robot connecté : les résultats lui sont envoyés.'
-        : 'Aucun robot connecté : envoyez le programme ou cliquez sur « Écouter le robot » dans la console.';
+        ? (p.connecte || 'Carte connectée : les résultats lui sont envoyés.')
+        : (p.deconnecte || 'Aucune carte connectée : utilisez « Connecter » dans la console.');
 }
 
 // Une ligne par changement de classe, plus un rappel de la confiance quand elle bouge.
@@ -409,8 +411,9 @@ function majBoutonEnvoi() {
     const actif = !!(caseCarte && caseCarte.checked);
     if (boutonEnvoi) {
         boutonEnvoi.setAttribute('aria-pressed', String(actif));
-        $('.ia-envoi-texte', boutonEnvoi).textContent = window.tr ? window.tr(actif ? 'Envoi au robot en cours' : 'Envoyer au robot')
-                                                                   : (actif ? 'Envoi au robot en cours' : 'Envoyer au robot');
+        const p = (window.PROFIL_EASYBLOC && window.PROFIL_EASYBLOC.ia) || {};   // profil.js : « au robot »...
+        const texte = actif ? (p.envoiEnCours || 'Envoi à la carte en cours') : (p.envoyer || 'Envoyer à la carte');
+        $('.ia-envoi-texte', boutonEnvoi).textContent = window.tr ? window.tr(texte) : texte;
     }
     majEtatCarte();
     document.dispatchEvent(new CustomEvent('ia-envoi-carte', { detail: actif }));
@@ -602,8 +605,8 @@ window.iaClassesConnues = function (genre) {
     panneau.addEventListener('mousedown', ev => { if (ev.target === panneau) fermer(); });
     document.addEventListener('keydown', ev => {
         if (ev.key !== 'Escape' || panneau.classList.contains('replie')) return;
-        if (ev.target && ev.target.closest && ev.target.closest('#aide-bloc')) return;   // mBot1 : Echap ferme d'abord l'aide
-        const aide = $('#voile-aide') || $('#aide-bloc.ouvert');   // mBot1 : fenetre d'aide #aide-bloc                     // la fenetre d'aide (?) se ferme d'abord
+        if (ev.target && ev.target.closest && ev.target.closest('#aide-bloc')) return;   // aide des blocs (mBot) : Echap la ferme d'abord
+        const aide = $('#voile-aide') || $('#aide-bloc.ouvert');   // la fenetre d'aide (?) se ferme d'abord
         if ((aide && getComputedStyle(aide).display !== 'none') || $('#ex-voile')) return;
         fermer();
     });
