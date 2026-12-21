@@ -55,6 +55,7 @@ et lancer l'exe depuis le dossier décompressé, jamais l'exe seul.
 | `exemples_aide.js` | un exemple par bloc (41 exemples, 55 blocs) pour « Aide sur ce bloc » : dessiné en blocs, code C++, bouton « Insérer l'exemple » (repris du mBot2) |
 | `app.js` | espace Blockly, boîte à outils et couleurs, thèmes Blockly, code C++, fichiers `.ino`, exemples, aide, console |
 | `simulateur.js` | robot 2D sur piste à l'échelle (200 × 150 cm), ultrasons, suiveur de ligne, LED, buzzer, bouton, télécommande |
+| `blockly_fr.js` | messages de Blockly 13 que `msg/fr.js` laisse en anglais ou mal traduits (lecteurs d'écran, aide au clavier, sélecteur de couleur) ; repris de l'éditeur mBot2 |
 | `ia_mbot1.js`, `ia.js`, `ia-immediat.js`, `ia-son-immediat.js` | IA : liaison mBot1 et fenêtre IA reprise du micro:bit (`lib/tm`, `lib/mediapipe`, `lib/zxing`) |
 | `exercices.js`, `exercices_mbot1.js` | exercices pas à pas : moteur (repris du mBot2) et les 17 exercices du mBot1 |
 | `scene.js` | extension « Scène » : scène à lutins comme Scratch (TS-Bot, 6 lutins, 5 arrière-plans), reprise de l'éditeur Maqueen |
@@ -186,6 +187,10 @@ charger directement qu'avant. Adaptations :
   des classes IA ; fonction avec paramètre compilée et simulée ; 14 exercices à règle (départ refusé, solution acceptée)
   et 5.5 validé en simulation ; aucune erreur dans la console. **Non vérifié** : les nouveaux raccourcis clavier de
   Blockly 13 face à ceux de l'éditeur, sur un vrai poste élève.
+- **Messages de Blockly en français** (21/12/2026) : `blockly_fr.js`, repris de l'éditeur mBot2 (lui-même repris du
+  Maqueen), chargé après `msg/fr.js`. Il corrige les messages restés en anglais ou mal traduits (« Blocks de l'espace de
+  travail », sélecteur de couleur HSV) et harmonise les textes des éditeurs (boutons de zoom « Zoomer », « Dézoomer »,
+  « Recentrer » ; annonces des lecteurs d'écran). Code généré inchangé.
 - **Version de Blockly dans le menu Aide** (comme l'éditeur Maqueen) : « · Blockly 13.5.1 » après la version de
   l'éditeur. La dernière version publiée est lue sur le registre npm (au plus une fois par jour, à l'ouverture du menu
   Aide, gardée dans `easybloc.blocklyDerniere`) ; aucune donnée de l'élève n'est envoyée. Plus récente : rouge et
